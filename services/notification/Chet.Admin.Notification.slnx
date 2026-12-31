@@ -1,0 +1,25 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/packages/">
+    <Project Path="../../packages/building-blocks/src/Chet.Admin.BuildingBlocks/Chet.Admin.BuildingBlocks.csproj" />
+    <Project Path="../../packages/building-blocks/src/Chet.Admin.BuildingBlocks.Application/Chet.Admin.BuildingBlocks.Application.csproj" />
+    <Project Path="../../packages/building-blocks/src/Chet.Admin.BuildingBlocks.Infrastructure/Chet.Admin.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="../../packages/building-blocks/src/Chet.Admin.BuildingBlocks.Web/Chet.Admin.BuildingBlocks.Web.csproj" />
+    <Project Path="../../packages/contracts/src/Chet.Admin.Audit.Contracts/Chet.Admin.Audit.Contracts.csproj" />
+    <Project Path="../../packages/contracts/src/Chet.Admin.Identity.Contracts/Chet.Admin.Identity.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Chet.Admin.Notification.Api/Chet.Admin.Notification.Api.csproj" />
+    <Project Path="src/Chet.Admin.Notification.Application/Chet.Admin.Notification.Application.csproj" />
+    <Project Path="src/Chet.Admin.Notification.Domain/Chet.Admin.Notification.Domain.csproj" />
+    <Project Path="src/Chet.Admin.Notification.Infrastructure/Chet.Admin.Notification.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Chet.Admin.Notification.IntegrationTests/Chet.Admin.Notification.IntegrationTests.csproj" />
+    <Project Path="tests/Chet.Admin.Notification.UnitTests/Chet.Admin.Notification.UnitTests.csproj" />
+  </Folder>
+</Solution>

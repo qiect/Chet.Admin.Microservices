@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\packages\building-blocks\src\Chet.Admin.BuildingBlocks.Application\Chet.Admin.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\packages\contracts\src\Chet.Admin.Identity.Contracts\Chet.Admin.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\Chet.Admin.Notification.Domain\Chet.Admin.Notification.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

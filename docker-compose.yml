@@ -1,0 +1,242 @@
+name: chet-admin-microservices
+
+x-service-environment: &service-environment
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_URLS: http://+:8080
+  Jwt__Issuer: ${JWT_ISSUER:-Chet.Admin}
+  Jwt__Audience: ${JWT_AUDIENCE:-Chet.Admin.Services}
+  Jwt__SecretKey: ${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set in .env or the shell}
+  Messaging__Provider: RabbitMq
+  Messaging__RabbitMq__HostName: rabbitmq
+  Messaging__RabbitMq__UserName: ${RABBITMQ_USER:-chet}
+  Messaging__RabbitMq__Password: ${RABBITMQ_PASSWORD:-chet_dev_password}
+
+x-service-healthcheck: &service-healthcheck
+  test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+  interval: 15s
+  timeout: 5s
+  retries: 5
+  start_period: 15s
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    container_name: chet-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ReverseProxy__Clusters__identity__Destinations__primary__Address=http://identity:8080/
+      - ReverseProxy__Clusters__notification__Destinations__primary__Address=http://notification:8080/
+      - ReverseProxy__Clusters__authorization__Destinations__primary__Address=http://authorization:8080/
+      - ReverseProxy__Clusters__organization__Destinations__primary__Address=http://organization:8080/
+      - ReverseProxy__Clusters__settings__Destinations__primary__Address=http://settings:8080/
+      - ReverseProxy__Clusters__audit__Destinations__primary__Address=http://audit:8080/
+      - ReverseProxy__Clusters__files__Destinations__primary__Address=http://files:8080/
+      - Cors__AllowedOrigins__0=${FRONTEND_ORIGIN:-http://localhost:5666}
+    depends_on:
+      identity:
+        condition: service_healthy
+      notification:
+        condition: service_healthy
+      authorization:
+        condition: service_healthy
+      organization:
+        condition: service_healthy
+      settings:
+        condition: service_healthy
+      audit:
+        condition: service_healthy
+      files:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+  identity:
+    build:
+      context: .
+      dockerfile: services/identity/Dockerfile
+    container_name: chet-identity
+    environment:
+      <<: *service-environment
+      ConnectionStrings__DefaultConnection: Data Source=/data/identity.db
+      Messaging__ServiceName: identity
+      Services__Authorization__BaseUrl: http://authorization:8080
+      Services__Organization__BaseUrl: http://organization:8080
+    volumes:
+      - identity-data:/data
+    healthcheck: *service-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+  notification:
+    build:
+      context: .
+      dockerfile: services/notification/Dockerfile
+    container_name: chet-notification
+    environment:
+      <<: *service-environment
+      ConnectionStrings__DefaultConnection: Data Source=/data/notification.db
+      Messaging__ServiceName: notification
+      Services__Identity__BaseUrl: http://identity:8080
+    volumes:
+      - notification-data:/data
+    healthcheck: *service-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+  authorization:
+    build:
+      context: .
+      dockerfile: services/authorization/Dockerfile
+    container_name: chet-authorization
+    environment:
+      <<: *service-environment
+      ConnectionStrings__DefaultConnection: Data Source=/data/authorization.db
+      Messaging__ServiceName: authorization
+      Services__Identity__BaseUrl: http://identity:8080
+      Services__Organization__BaseUrl: http://organization:8080
+    volumes:
+      - authorization-data:/data
+    healthcheck: *service-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+  organization:
+    build:
+      context: .
+      dockerfile: services/organization/Dockerfile
+    container_name: chet-organization
+    environment:
+      <<: *service-environment
+      ConnectionStrings__DefaultConnection: Data Source=/data/organization.db
+      Messaging__ServiceName: organization
+      Services__Identity__BaseUrl: http://identity:8080
+      Services__Authorization__BaseUrl: http://authorization:8080
+    volumes:
+      - organization-data:/data
+    healthcheck: *service-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+  settings:
+    build:
+      context: .
+      dockerfile: services/settings/Dockerfile
+    container_name: chet-settings
+    environment:
+      <<: *service-environment
+      ConnectionStrings__DefaultConnection: Data Source=/data/settings.db
+      Messaging__ServiceName: settings
+      Services__Identity__BaseUrl: http://identity:8080
+      Services__Authorization__BaseUrl: http://authorization:8080
+      Services__Organization__BaseUrl: http://organization:8080
+      Services__Audit__BaseUrl: http://audit:8080
+    volumes:
+      - settings-data:/data
+    healthcheck: *service-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+  audit:
+    build:
+      context: .
+      dockerfile: services/audit/Dockerfile
+    container_name: chet-audit
+    environment:
+      <<: *service-environment
+      ConnectionStrings__DefaultConnection: Data Source=/data/audit.db
+      Messaging__ServiceName: audit
+      Services__Identity__BaseUrl: http://identity:8080
+      Services__Authorization__BaseUrl: http://authorization:8080
+    volumes:
+      - audit-data:/data
+    healthcheck: *service-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+  files:
+    build:
+      context: .
+      dockerfile: services/files/Dockerfile
+    container_name: chet-files
+    environment:
+      <<: *service-environment
+      ConnectionStrings__DefaultConnection: Data Source=/data/files.db
+      Storage__UploadsPath: /data/uploads
+      Messaging__ServiceName: files
+    volumes:
+      - files-data:/data
+    healthcheck: *service-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: chet-rabbitmq
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USER:-chet}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:-chet_dev_password}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - chet-network
+
+volumes:
+  identity-data:
+    driver: local
+  notification-data:
+    driver: local
+  authorization-data:
+    driver: local
+  organization-data:
+    driver: local
+  settings-data:
+    driver: local
+  audit-data:
+    driver: local
+  files-data:
+    driver: local
+
+networks:
+  chet-network:
+    driver: bridge

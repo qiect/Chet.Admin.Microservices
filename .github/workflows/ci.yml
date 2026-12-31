@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore Chet.Admin.Microservices.slnx -p:RestoreDisableParallel=true -m:1
+      - name: Build
+        run: dotnet build Chet.Admin.Microservices.slnx --no-restore -m:1
+      - name: Test
+        run: dotnet test Chet.Admin.Microservices.slnx --no-restore --no-build -m:1
+      - name: Vulnerability scan
+        run: dotnet list Chet.Admin.Microservices.slnx package --vulnerable --include-transitive || true
+
+  backend-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f services/identity/Dockerfile -t chet-identity:ci .
+      - run: docker build -f services/notification/Dockerfile -t chet-notification:ci .
+      - run: docker build -f services/authorization/Dockerfile -t chet-authorization:ci .
+      - run: docker build -f services/organization/Dockerfile -t chet-organization:ci .
+      - run: docker build -f services/settings/Dockerfile -t chet-settings:ci .
+      - run: docker build -f services/audit/Dockerfile -t chet-audit:ci .
+      - run: docker build -f services/files/Dockerfile -t chet-files:ci .
+      - run: docker build -f apps/gateway/Dockerfile -t chet-gateway:ci .
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: apps/admin-web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:antd

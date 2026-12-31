@@ -1,0 +1,75 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/apps/">
+    <Project Path="apps/gateway/src/Chet.Admin.Gateway/Chet.Admin.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/packages/building-blocks/">
+    <Project Path="packages/building-blocks/src/Chet.Admin.BuildingBlocks/Chet.Admin.BuildingBlocks.csproj" />
+    <Project Path="packages/building-blocks/src/Chet.Admin.BuildingBlocks.Application/Chet.Admin.BuildingBlocks.Application.csproj" />
+    <Project Path="packages/building-blocks/src/Chet.Admin.BuildingBlocks.Infrastructure/Chet.Admin.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="packages/building-blocks/src/Chet.Admin.BuildingBlocks.Web/Chet.Admin.BuildingBlocks.Web.csproj" />
+  </Folder>
+  <Folder Name="/packages/contracts/">
+    <Project Path="packages/contracts/src/Chet.Admin.Audit.Contracts/Chet.Admin.Audit.Contracts.csproj" />
+    <Project Path="packages/contracts/src/Chet.Admin.Authorization.Contracts/Chet.Admin.Authorization.Contracts.csproj" />
+    <Project Path="packages/contracts/src/Chet.Admin.Identity.Contracts/Chet.Admin.Identity.Contracts.csproj" />
+    <Project Path="packages/contracts/src/Chet.Admin.Organization.Contracts/Chet.Admin.Organization.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/services/audit/">
+    <Project Path="services/audit/src/Chet.Admin.Audit.Api/Chet.Admin.Audit.Api.csproj" />
+    <Project Path="services/audit/src/Chet.Admin.Audit.Application/Chet.Admin.Audit.Application.csproj" />
+    <Project Path="services/audit/src/Chet.Admin.Audit.Domain/Chet.Admin.Audit.Domain.csproj" />
+    <Project Path="services/audit/src/Chet.Admin.Audit.Infrastructure/Chet.Admin.Audit.Infrastructure.csproj" />
+    <Project Path="services/audit/tests/Chet.Admin.Audit.IntegrationTests/Chet.Admin.Audit.IntegrationTests.csproj" />
+    <Project Path="services/audit/tests/Chet.Admin.Audit.UnitTests/Chet.Admin.Audit.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/services/authorization/">
+    <Project Path="services/authorization/src/Chet.Admin.Authorization.Api/Chet.Admin.Authorization.Api.csproj" />
+    <Project Path="services/authorization/src/Chet.Admin.Authorization.Application/Chet.Admin.Authorization.Application.csproj" />
+    <Project Path="services/authorization/src/Chet.Admin.Authorization.Domain/Chet.Admin.Authorization.Domain.csproj" />
+    <Project Path="services/authorization/src/Chet.Admin.Authorization.Infrastructure/Chet.Admin.Authorization.Infrastructure.csproj" />
+    <Project Path="services/authorization/tests/Chet.Admin.Authorization.IntegrationTests/Chet.Admin.Authorization.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/services/files/">
+    <Project Path="services/files/src/Chet.Admin.Files.Api/Chet.Admin.Files.Api.csproj" />
+    <Project Path="services/files/src/Chet.Admin.Files.Application/Chet.Admin.Files.Application.csproj" />
+    <Project Path="services/files/src/Chet.Admin.Files.Domain/Chet.Admin.Files.Domain.csproj" />
+    <Project Path="services/files/src/Chet.Admin.Files.Infrastructure/Chet.Admin.Files.Infrastructure.csproj" />
+    <Project Path="services/files/tests/Chet.Admin.Files.IntegrationTests/Chet.Admin.Files.IntegrationTests.csproj" />
+    <Project Path="services/files/tests/Chet.Admin.Files.UnitTests/Chet.Admin.Files.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/services/identity/">
+    <Project Path="services/identity/src/Chet.Admin.Identity.Api/Chet.Admin.Identity.Api.csproj" />
+    <Project Path="services/identity/src/Chet.Admin.Identity.Application/Chet.Admin.Identity.Application.csproj" />
+    <Project Path="services/identity/src/Chet.Admin.Identity.Domain/Chet.Admin.Identity.Domain.csproj" />
+    <Project Path="services/identity/src/Chet.Admin.Identity.Infrastructure/Chet.Admin.Identity.Infrastructure.csproj" />
+    <Project Path="services/identity/tests/Chet.Admin.Identity.IntegrationTests/Chet.Admin.Identity.IntegrationTests.csproj" />
+    <Project Path="services/identity/tests/Chet.Admin.Identity.UnitTests/Chet.Admin.Identity.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/services/notification/">
+    <Project Path="services/notification/src/Chet.Admin.Notification.Api/Chet.Admin.Notification.Api.csproj" />
+    <Project Path="services/notification/src/Chet.Admin.Notification.Application/Chet.Admin.Notification.Application.csproj" />
+    <Project Path="services/notification/src/Chet.Admin.Notification.Domain/Chet.Admin.Notification.Domain.csproj" />
+    <Project Path="services/notification/src/Chet.Admin.Notification.Infrastructure/Chet.Admin.Notification.Infrastructure.csproj" />
+    <Project Path="services/notification/tests/Chet.Admin.Notification.IntegrationTests/Chet.Admin.Notification.IntegrationTests.csproj" />
+    <Project Path="services/notification/tests/Chet.Admin.Notification.UnitTests/Chet.Admin.Notification.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/services/organization/">
+    <Project Path="services/organization/src/Chet.Admin.Organization.Api/Chet.Admin.Organization.Api.csproj" />
+    <Project Path="services/organization/src/Chet.Admin.Organization.Application/Chet.Admin.Organization.Application.csproj" />
+    <Project Path="services/organization/src/Chet.Admin.Organization.Domain/Chet.Admin.Organization.Domain.csproj" />
+    <Project Path="services/organization/src/Chet.Admin.Organization.Infrastructure/Chet.Admin.Organization.Infrastructure.csproj" />
+    <Project Path="services/organization/tests/Chet.Admin.Organization.IntegrationTests/Chet.Admin.Organization.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/services/settings/">
+    <Project Path="services/settings/src/Chet.Admin.Settings.Api/Chet.Admin.Settings.Api.csproj" />
+    <Project Path="services/settings/src/Chet.Admin.Settings.Application/Chet.Admin.Settings.Application.csproj" />
+    <Project Path="services/settings/src/Chet.Admin.Settings.Domain/Chet.Admin.Settings.Domain.csproj" />
+    <Project Path="services/settings/src/Chet.Admin.Settings.Infrastructure/Chet.Admin.Settings.Infrastructure.csproj" />
+    <Project Path="services/settings/tests/Chet.Admin.Settings.IntegrationTests/Chet.Admin.Settings.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

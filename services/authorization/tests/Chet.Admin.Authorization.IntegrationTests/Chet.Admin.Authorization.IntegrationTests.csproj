@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Chet.Admin.Authorization.Api\Chet.Admin.Authorization.Api.csproj" />
+    <ProjectReference Include="..\..\src\Chet.Admin.Authorization.Application\Chet.Admin.Authorization.Application.csproj" />
+    <ProjectReference Include="..\..\src\Chet.Admin.Authorization.Infrastructure\Chet.Admin.Authorization.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

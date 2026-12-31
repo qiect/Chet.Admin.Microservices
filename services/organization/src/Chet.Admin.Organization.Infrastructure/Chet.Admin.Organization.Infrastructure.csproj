@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\packages\building-blocks\src\Chet.Admin.BuildingBlocks.Infrastructure\Chet.Admin.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Chet.Admin.Organization.Application\Chet.Admin.Organization.Application.csproj" />
+    <ProjectReference Include="..\Chet.Admin.Organization.Domain\Chet.Admin.Organization.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

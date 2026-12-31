@@ -1,0 +1,27 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/packages/">
+    <Project Path="../../packages/building-blocks/src/Chet.Admin.BuildingBlocks/Chet.Admin.BuildingBlocks.csproj" />
+    <Project Path="../../packages/building-blocks/src/Chet.Admin.BuildingBlocks.Application/Chet.Admin.BuildingBlocks.Application.csproj" />
+    <Project Path="../../packages/building-blocks/src/Chet.Admin.BuildingBlocks.Infrastructure/Chet.Admin.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="../../packages/building-blocks/src/Chet.Admin.BuildingBlocks.Web/Chet.Admin.BuildingBlocks.Web.csproj" />
+    <Project Path="../../packages/contracts/src/Chet.Admin.Audit.Contracts/Chet.Admin.Audit.Contracts.csproj" />
+    <Project Path="../../packages/contracts/src/Chet.Admin.Authorization.Contracts/Chet.Admin.Authorization.Contracts.csproj" />
+    <Project Path="../../packages/contracts/src/Chet.Admin.Identity.Contracts/Chet.Admin.Identity.Contracts.csproj" />
+    <Project Path="../../packages/contracts/src/Chet.Admin.Organization.Contracts/Chet.Admin.Organization.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Chet.Admin.Audit.Api/Chet.Admin.Audit.Api.csproj" />
+    <Project Path="src/Chet.Admin.Audit.Application/Chet.Admin.Audit.Application.csproj" />
+    <Project Path="src/Chet.Admin.Audit.Domain/Chet.Admin.Audit.Domain.csproj" />
+    <Project Path="src/Chet.Admin.Audit.Infrastructure/Chet.Admin.Audit.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Chet.Admin.Audit.IntegrationTests/Chet.Admin.Audit.IntegrationTests.csproj" />
+    <Project Path="tests/Chet.Admin.Audit.UnitTests/Chet.Admin.Audit.UnitTests.csproj" />
+  </Folder>
+</Solution>

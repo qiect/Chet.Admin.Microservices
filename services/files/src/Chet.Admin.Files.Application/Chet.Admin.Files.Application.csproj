@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\packages\building-blocks\src\Chet.Admin.BuildingBlocks.Application\Chet.Admin.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Chet.Admin.Files.Domain\Chet.Admin.Files.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
