@@ -1,8 +1,18 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 反向代理/LB 场景下还原真实客户端 IP：限流按客户端分区、审计记录真实来源。
+// 模板默认信任任意代理；生产部署时应将 KnownProxies/KnownNetworks 配置为实际代理地址。
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .MinimumLevel.Information()
@@ -47,6 +57,8 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 app.UseSerilogRequestLogging();
 

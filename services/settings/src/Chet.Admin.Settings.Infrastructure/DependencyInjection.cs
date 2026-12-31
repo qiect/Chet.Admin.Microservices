@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using Chet.Admin.Audit.Contracts.Events;
 using Chet.Admin.Authorization.Contracts;
+using Chet.Admin.BuildingBlocks.Application;
+using Chet.Admin.BuildingBlocks.Infrastructure;
 using Chet.Admin.BuildingBlocks.Infrastructure.Messaging;
 using Chet.Admin.Identity.Contracts;
 using Chet.Admin.Organization.Contracts;
@@ -39,7 +41,15 @@ public static class DependencyInjection
         services.AddScoped<ISettingsDbContext>(provider => provider.GetRequiredService<SettingsDbContext>());
         services.AddChetDbContextMapping<SettingsDbContext>();
         services.AddChetMessaging<SettingsDbContext>(configuration);
-        services.AddHttpClient("internal", client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient("internal", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+            var token = configuration["Internal:SharedToken"];
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                client.DefaultRequestHeaders.Add(InternalServiceDefaults.HeaderName, token);
+            }
+        });
         services.AddScoped<IDashboardClient, DashboardClient>();
         return services;
     }

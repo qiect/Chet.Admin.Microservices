@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Chet.Admin.BuildingBlocks.Infrastructure;
 using Chet.Admin.BuildingBlocks.Infrastructure.Messaging;
 using Chet.Admin.Identity.Contracts;
 using Chet.Admin.Notification.Application;
@@ -31,7 +32,7 @@ public static class DependencyInjection
         {
             client.BaseAddress = new Uri(configuration["Services:Identity:BaseUrl"] ?? "http://localhost:5101");
             client.Timeout = TimeSpan.FromSeconds(15);
-        });
+        }).WithInternalServiceToken(configuration);
         services.AddHostedService<UserRegisteredConsumer>();
         return services;
     }

@@ -23,6 +23,18 @@ export async function uploadFileApi(file: File) {
 }
 
 /**
+ * 为静态上传路径（uploads/xxx）换取带签名的临时访问 URL
+ * /uploads 需要 Authorization 头或签名参数，<img> 标签无法携带请求头，需经此接口换取签名地址
+ * @param path 静态路径，形如 uploads/<storedName>
+ * @returns 带签名与过期时间的访问 URL
+ */
+export async function resolveFileUrlApi(path: string) {
+  return requestClient.get<{ fileUrl: string }>('/files/file-url', {
+    params: { path },
+  });
+}
+
+/**
  * 根据文件ID获取文件信息
  * @param id 文件ID
  * @returns 文件信息

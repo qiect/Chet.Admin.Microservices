@@ -29,6 +29,10 @@ public sealed class FileServiceTests : IDisposable
         _service = new FileService(
             _dbContext,
             Options.Create(new FilesStorageOptions { UploadsPath = _uploadDir }),
+            Options.Create(new Chet.Admin.BuildingBlocks.Application.Security.JwtOptions
+            {
+                SecretKey = "unit-test-signing-secret-key-at-least-32-chars",
+            }),
             NullLogger<FileService>.Instance);
     }
 
@@ -44,6 +48,15 @@ public sealed class FileServiceTests : IDisposable
         Assert.Equal(7, dto.UploaderId);
         Assert.StartsWith("uploads/", dto.FilePath, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(_uploadDir, dto.FilePath["uploads/".Length..])));
+        // 签名 URL：带 expires+sig，且签名可被校验通过
+        Assert.Contains("?expires=", dto.FileUrl, StringComparison.Ordinal);
+        Assert.Contains("&sig=", dto.FileUrl, StringComparison.Ordinal);
+        var storedName = dto.FilePath["uploads/".Length..];
+        var expiresRaw = dto.FileUrl.Split("expires=")[1].Split('&')[0];
+        var signature = dto.FileUrl.Split("sig=")[1];
+        Assert.True(UploadAccessToken.TryValidate(storedName, expiresRaw, signature, "unit-test-signing-secret-key-at-least-32-chars"));
+        Assert.False(UploadAccessToken.TryValidate(storedName, "1", signature, "unit-test-signing-secret-key-at-least-32-chars"));
+        Assert.False(UploadAccessToken.TryValidate(storedName, expiresRaw, signature, "another-secret-key-at-least-32-characters!!"));
 
         var downloaded = await _service.DownloadAsync(dto.Id);
         Assert.NotNull(downloaded);

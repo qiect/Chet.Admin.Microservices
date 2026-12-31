@@ -10,7 +10,7 @@ import { useUserStore } from '@vben/stores';
 import { message, Upload, Avatar } from 'ant-design-vue';
 
 import { getProfileApi, updateProfileApi } from '#/api';
-import { uploadFileApi } from '#/api/system/file';
+import { resolveFileUrlApi, uploadFileApi } from '#/api/system/file';
 import { $t } from '#/locales';
 
 const profileBaseSettingRef = ref();
@@ -50,7 +50,18 @@ onMounted(async () => {
   try {
     const data = await getProfileApi();
     profileData.value = data;
-    avatarUrl.value = data?.avatar || '';
+    // 存储的是静态路径，预览需换取带签名的临时地址
+    const storedAvatar = data?.avatar || '';
+    if (storedAvatar.startsWith('uploads/')) {
+      try {
+        const resolved = await resolveFileUrlApi(storedAvatar);
+        avatarUrl.value = resolved?.fileUrl || storedAvatar;
+      } catch {
+        avatarUrl.value = storedAvatar;
+      }
+    } else {
+      avatarUrl.value = storedAvatar;
+    }
     profileBaseSettingRef.value?.getFormApi()?.setValues({
       realName: data?.name || '',
       username: data?.email || '',
@@ -87,18 +98,20 @@ const handleCustomUpload: UploadProps['customRequest'] = async (options) => {
   uploading.value = true;
   try {
     const res: any = await uploadFileApi(file);
-    // 后端返回 { filePath: 'uploads/xxx.jpg' }
+    // 后端返回 { filePath: 'uploads/xxx.jpg', fileUrl: 'uploads/xxx.jpg?expires=...&sig=...' }
     const filePath = res?.filePath || res?.data?.filePath;
+    const fileUrl = res?.fileUrl || res?.data?.fileUrl;
     if (!filePath) {
       message.error($t('profile.baseSetting.avatarUploadFailedNoPath'));
       return;
     }
-    // 更新个人资料中的头像字段
+    // 更新个人资料中的头像字段（持久化存储不带签名的静态路径）
     await updateProfileApi({ avatar: filePath });
-    avatarUrl.value = filePath;
+    // 预览与顶部导航使用带签名的临时地址（<img> 无法携带 Authorization 头）
+    avatarUrl.value = fileUrl || filePath;
     // 同步更新 userStore 中的头像，使顶部导航立即刷新
     if (userStore.userInfo) {
-      userStore.setUserInfo({ ...userStore.userInfo, avatar: filePath });
+      userStore.setUserInfo({ ...userStore.userInfo, avatar: fileUrl || filePath });
     }
     message.success($t('profile.baseSetting.avatarUpdateSuccess'));
   } catch (error) {

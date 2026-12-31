@@ -23,6 +23,10 @@ public sealed record LoginOutcome(bool Success, string? ErrorMessage, int ErrorS
 /// </summary>
 public sealed class AuthService
 {
+    /// <summary>对不存在的邮箱也执行一次等价 BCrypt 校验，避免响应时间差异枚举邮箱。</summary>
+    private static readonly string DummyPasswordHash =
+        BCrypt.Net.BCrypt.HashPassword("chet.timing-equalizer:do-not-use-as-password", workFactor: 12);
+
     private readonly IIdentityDbContext _dbContext;
     private readonly IPasswordService _passwordService;
     private readonly ITokenService _tokenService;
@@ -30,6 +34,7 @@ public sealed class AuthService
     private readonly OnlineUserService _onlineUserService;
     private readonly IAuthorizationDirectoryClient _authorizationClient;
     private readonly IEventOutbox _outbox;
+    private readonly LoginThrottleService _loginThrottle;
     private readonly IdentitySecurityOptions _securityOptions;
     private readonly ILogger<AuthService> _logger;
 
@@ -41,6 +46,7 @@ public sealed class AuthService
         OnlineUserService onlineUserService,
         IAuthorizationDirectoryClient authorizationClient,
         IEventOutbox outbox,
+        LoginThrottleService loginThrottle,
         IOptions<IdentitySecurityOptions> securityOptions,
         ILogger<AuthService> logger)
     {
@@ -51,6 +57,7 @@ public sealed class AuthService
         _onlineUserService = onlineUserService;
         _authorizationClient = authorizationClient;
         _outbox = outbox;
+        _loginThrottle = loginThrottle;
         _securityOptions = securityOptions.Value;
         _logger = logger;
     }
@@ -61,6 +68,11 @@ public sealed class AuthService
         var lockout = _securityOptions.LoginLockout ?? new LoginLockoutOptions();
         var maxFailCount = Math.Max(1, lockout.MaxFailCount);
         var lockMinutes = Math.Max(1, lockout.LockMinutes);
+
+        if (_loginThrottle.IsBlocked(clientIp))
+        {
+            return LoginOutcome.Fail("登录尝试过于频繁，请稍后再试", 429);
+        }
 
         if (_securityOptions.Captcha?.Enabled == true
             && !_captchaService.Validate(dto.CaptchaId, dto.CaptchaCode))
@@ -74,6 +86,8 @@ public sealed class AuthService
         {
             if (user.LockedUntil.Value > DateTime.UtcNow)
             {
+                // 账号已锁定期间的持续尝试同样计入 IP 失败计数，防止攻击者借账号锁定绕过 IP 封禁
+                _loginThrottle.RecordFailure(clientIp);
                 return LoginOutcome.Fail("邮箱或密码错误", 400);
             }
 
@@ -83,6 +97,12 @@ public sealed class AuthService
 
         if (user is null || !_passwordService.Verify(dto.Password, user.PasswordHash))
         {
+            if (user is null)
+            {
+                _passwordService.Verify(dto.Password, DummyPasswordHash);
+            }
+
+            _loginThrottle.RecordFailure(clientIp);
             var accountLocked = false;
             if (user != null)
             {
@@ -95,22 +115,23 @@ public sealed class AuthService
                 }
 
                 user.UpdatedAt = DateTime.UtcNow;
+                await _outbox.EnqueueAsync(new AuditLogRecordedIntegrationEvent
+                {
+                    UserId = user.Id,
+                    UserName = user.Name,
+                    Action = "LoginFailed",
+                    Module = "Auth",
+                    Description = accountLocked ? "登录失败，账号已锁定" : "登录失败",
+                    HttpMethod = "POST",
+                    RequestPath = "/api/v1/auth/login",
+                    StatusCode = 400,
+                    ClientIp = clientIp,
+                    UserAgent = userAgent,
+                    OperatedAt = DateTime.UtcNow,
+                }, cancellationToken).ConfigureAwait(false);
             }
 
-            await _outbox.EnqueueAsync(new AuditLogRecordedIntegrationEvent
-            {
-                UserId = user?.Id ?? 0,
-                UserName = user?.Name ?? dto.Email,
-                Action = "LoginFailed",
-                Module = "Auth",
-                Description = accountLocked ? "登录失败，账号已锁定" : "登录失败",
-                HttpMethod = "POST",
-                RequestPath = "/api/v1/auth/login",
-                StatusCode = 401,
-                ClientIp = clientIp,
-                UserAgent = userAgent,
-                OperatedAt = DateTime.UtcNow,
-            }, cancellationToken).ConfigureAwait(false);
+            // 不存在的邮箱不写审计事件，避免攻击者用任意字符串灌审计表
             await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return LoginOutcome.Fail("邮箱或密码错误", 400);
         }
@@ -123,7 +144,7 @@ public sealed class AuthService
         }
 
         var mustChangePassword = _passwordService.IsPasswordChangeRequired(user);
-        var access = await _authorizationClient.GetUserAccessAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        var access = await GetUserAccessSafeAsync(user.Id, cancellationToken).ConfigureAwait(false);
         var accessToken = _tokenService.CreateAccessToken(user, access, mustChangePassword);
         var refreshToken = _tokenService.GenerateRefreshToken();
         user.RefreshToken = _tokenService.HashRefreshToken(refreshToken);
@@ -145,6 +166,7 @@ public sealed class AuthService
         }, cancellationToken).ConfigureAwait(false);
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         _onlineUserService.UserOnline(user.Id, user.Name, clientIp);
+        _loginThrottle.RecordSuccess(clientIp);
         _logger.LogInformation("User {UserId} logged in.", user.Id);
 
         return LoginOutcome.Ok(new LoginResponseDto
@@ -192,7 +214,7 @@ public sealed class AuthService
         }
 
         var mustChangePassword = _passwordService.IsPasswordChangeRequired(user);
-        var access = await _authorizationClient.GetUserAccessAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        var access = await GetUserAccessSafeAsync(user.Id, cancellationToken).ConfigureAwait(false);
         var newAccessToken = _tokenService.CreateAccessToken(user, access, mustChangePassword);
         var newRefreshToken = _tokenService.GenerateRefreshToken();
         user.RefreshToken = _tokenService.HashRefreshToken(newRefreshToken);
@@ -221,7 +243,7 @@ public sealed class AuthService
     {
         var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false)
             ?? throw new UnauthorizedAccessException("User not found");
-        var access = await _authorizationClient.GetUserAccessAsync(userId, cancellationToken).ConfigureAwait(false);
+        var access = await GetUserAccessSafeAsync(userId, cancellationToken).ConfigureAwait(false);
         return new UserInfoDto
         {
             Id = user.Id,
@@ -232,5 +254,18 @@ public sealed class AuthService
             Roles = access.Roles.ToList(),
             Permissions = access.Permissions.ToList(),
         };
+    }
+
+    private async Task<UserAccessDto> GetUserAccessSafeAsync(int userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _authorizationClient.GetUserAccessAsync(userId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HttpRequestException ex)
+        {
+            // 授权服务不可用时返回明确的 503，而不是把底层异常透传成 500
+            throw new ServiceUnavailableException("授权服务暂时不可用，请稍后重试", ex);
+        }
     }
 }

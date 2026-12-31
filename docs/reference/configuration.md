@@ -70,11 +70,18 @@
 
 Compose 中对应环境变量如 `Services__Authorization__BaseUrl=http://authorization:8080`。
 
+### 内部接口防护（`Internal` 节点）
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `Internal:SharedToken` | 空 | 服务间内部接口（`/internal/*`）共享令牌，调用方需携带 `X-Internal-Token` 头。为空时 Development 放行（本地联调），**Production 一律拒绝（fail-closed）**；Compose 经 `INTERNAL_SERVICE_TOKEN` 必填注入 |
+
 ### Files（`Storage` 节点）
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
 | `Storage:UploadsPath` | `data/uploads` | 上传目录；相对路径基于服务内容根目录解析为绝对路径，目录自动创建；Compose 为 `/data/uploads` |
+| `Storage:DownloadUrlTtlMinutes` | `10080`（7 天） | 签名访问 URL（`FileDto.FileUrl`）有效期；`/uploads` 未认证访问必须持有有效 `expires+sig` 签名 |
 
 ### Gateway（`apps/gateway`）
 
@@ -94,6 +101,7 @@ Compose 中对应环境变量如 `Services__Authorization__BaseUrl=http://author
 | 验证码开关 | `AppSettings__Captcha__Enabled=false` |
 | 消息队列 | `Messaging__Provider=RabbitMq`、`Messaging__RabbitMq__HostName=rabbitmq`、`Messaging__RabbitMq__UserName=...`、`Messaging__RabbitMq__Password=...` |
 | 上传目录 | `Storage__UploadsPath=/data/uploads` |
+| 内部令牌 | `Internal__SharedToken=...`（生产必配，见 `.env.example` 的 `INTERNAL_SERVICE_TOKEN`） |
 | 内部地址 | `Services__Authorization__BaseUrl=http://authorization:8080` |
 
 ## 4. 安全与生产约束

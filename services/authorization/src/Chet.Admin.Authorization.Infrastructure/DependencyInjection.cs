@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Chet.Admin.Authorization.Application;
 using Chet.Admin.Authorization.Application.Services;
 using Chet.Admin.Authorization.Infrastructure.Persistence;
+using Chet.Admin.BuildingBlocks.Infrastructure;
 using Chet.Admin.BuildingBlocks.Infrastructure.Messaging;
 using Chet.Admin.Identity.Contracts;
 using Chet.Admin.Organization.Contracts;
@@ -43,12 +44,12 @@ public static class DependencyInjection
         {
             client.BaseAddress = new Uri(configuration["Services:Identity:BaseUrl"] ?? "http://localhost:5101");
             client.Timeout = TimeSpan.FromSeconds(15);
-        });
+        }).WithInternalServiceToken(configuration);
         services.AddHttpClient<IOrganizationDirectoryClient, OrganizationDirectoryClient>(client =>
         {
             client.BaseAddress = new Uri(configuration["Services:Organization:BaseUrl"] ?? "http://localhost:5104");
             client.Timeout = TimeSpan.FromSeconds(15);
-        });
+        }).WithInternalServiceToken(configuration);
         return services;
     }
 

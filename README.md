@@ -187,7 +187,8 @@ docker compose up --build
 | `Jwt:Issuer` / `Jwt:Audience` / `Jwt:SecretKey` | 全服务统一；`SecretKey` ≥ 32 字符，Production 必须通过环境变量注入 |
 | `AppSettings:PasswordPolicy` / `Captcha` / `LoginLockout` | Identity：密码策略、验证码开关、登录失败锁定时长 |
 | `Services:*:BaseUrl` | 服务间同步内部接口地址（Identity/Authorization/Organization/Audit/Notification） |
-| `Storage:UploadsPath` | Files：上传目录，默认 `data/uploads` |
+| `Internal:SharedToken` | 服务间内部接口共享令牌（`X-Internal-Token`）；Production 未配置将拒绝所有 `/internal` 请求，Compose 经 `INTERNAL_SERVICE_TOKEN` 注入 |
+| `Storage:UploadsPath` / `Storage:DownloadUrlTtlMinutes` | Files：上传目录；签名下载 URL 有效期（默认 7 天） |
 | `Messaging:ServiceName` / `Provider` / `RabbitMq:*` / `Outbox:*` | 事件总线与 Outbox 配置 |
 | `ReverseProxy:*` | 网关路由与集群地址（Compose 通过环境变量覆盖） |
 | `Cors:AllowedOrigins` / `RateLimiting:*` | 网关跨域与限流 |

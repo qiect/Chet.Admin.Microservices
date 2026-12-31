@@ -62,6 +62,23 @@ public sealed class FilesController : ControllerBase
             : Ok(ApiResponse.Ok(file, "File retrieved successfully"));
     }
 
+    [HttpGet("file-url")]
+    [Authorize]
+    public async Task<IActionResult> GetFileUrl([FromQuery] string? path, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return BadRequest(ApiResponse.Error("缺少文件路径", StatusCodes.Status400BadRequest));
+        }
+
+        // 只接受静态路径本身（uploads/<storedName>），防止携带旧签名串绕过校验
+        var storedName = Path.GetFileName(path.Trim().Split('?')[0]);
+        var file = await _fileService.GetByStoredNameAsync(storedName, cancellationToken);
+        return file is null
+            ? NotFound(ApiResponse.Error("文件不存在", StatusCodes.Status404NotFound))
+            : Ok(ApiResponse.Ok(new { fileUrl = file.FileUrl }, "File url generated successfully"));
+    }
+
     [HttpGet("{id:int}/download")]
     [RequirePermission("system:file:list")]
     public async Task<IActionResult> Download(int id, CancellationToken cancellationToken)

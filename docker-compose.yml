@@ -10,9 +10,10 @@ x-service-environment: &service-environment
   Messaging__RabbitMq__HostName: rabbitmq
   Messaging__RabbitMq__UserName: ${RABBITMQ_USER:-chet}
   Messaging__RabbitMq__Password: ${RABBITMQ_PASSWORD:-chet_dev_password}
+  Internal__SharedToken: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in .env or the shell}
 
 x-service-healthcheck: &service-healthcheck
-  test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+  test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
   interval: 15s
   timeout: 5s
   retries: 5

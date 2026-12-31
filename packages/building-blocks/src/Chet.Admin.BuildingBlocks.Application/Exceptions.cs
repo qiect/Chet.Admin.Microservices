@@ -87,6 +87,19 @@ public sealed class ForbiddenException : AppException
     }
 }
 
+public sealed class ServiceUnavailableException : AppException
+{
+    public ServiceUnavailableException(string message)
+        : base(message, 503, "service_unavailable")
+    {
+    }
+
+    public ServiceUnavailableException(string message, Exception innerException)
+        : base(message, 503, "service_unavailable", innerException)
+    {
+    }
+}
+
 public sealed class BusinessRuleException : AppException
 {
     public BusinessRuleException(string message)

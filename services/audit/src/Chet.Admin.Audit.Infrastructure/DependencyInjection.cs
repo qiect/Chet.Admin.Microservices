@@ -2,6 +2,7 @@ using Chet.Admin.Audit.Application;
 using Chet.Admin.Audit.Infrastructure.Clients;
 using Chet.Admin.Audit.Infrastructure.Messaging;
 using Chet.Admin.Audit.Infrastructure.Persistence;
+using Chet.Admin.BuildingBlocks.Infrastructure;
 using Chet.Admin.BuildingBlocks.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -36,12 +37,12 @@ public static class DependencyInjection
         {
             client.BaseAddress = new Uri(configuration["Services:Identity:BaseUrl"] ?? "http://localhost:5101");
             client.Timeout = TimeSpan.FromSeconds(15);
-        });
+        }).WithInternalServiceToken(configuration);
         services.AddHttpClient<IAuthorizationScopeClient, AuthorizationScopeClient>(client =>
         {
             client.BaseAddress = new Uri(configuration["Services:Authorization:BaseUrl"] ?? "http://localhost:5103");
             client.Timeout = TimeSpan.FromSeconds(15);
-        });
+        }).WithInternalServiceToken(configuration);
         services.AddHostedService<AuditLogRecordedConsumer>();
         return services;
     }

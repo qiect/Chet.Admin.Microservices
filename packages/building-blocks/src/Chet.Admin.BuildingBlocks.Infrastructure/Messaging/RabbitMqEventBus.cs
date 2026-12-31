@@ -56,6 +56,8 @@ public sealed class RabbitMqEventBus : IEventBus, IDisposable
 
         var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(envelope, EventSerializer.Options));
         channel.BasicPublish(_options.RabbitMq.Exchange, routingKey: envelope.EventType, basicProperties: properties, body: body);
+        // 启用 publisher confirm：等待 broker 落盘确认，避免网络瞬断时消息标记成功但实际丢失。
+        channel.WaitForConfirmsOrDie(TimeSpan.FromSeconds(5));
         return Task.CompletedTask;
     }
 
@@ -108,7 +110,19 @@ public sealed class RabbitMqEventBus : IEventBus, IDisposable
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Consuming {EventType} failed; message moved to dead-letter queue.", eventName);
+                    // 瞬时失败先重试一次（requeue 后 redelivered=true），再次失败才进入死信队列，避免 DB 抖动直接丢消息。
+                    if (!args.Redelivered && channel.IsOpen)
+                    {
+                        _logger.LogWarning(ex, "Consuming {EventType} failed; requeueing once for retry.", eventName);
+                        await Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false);
+                        if (channel.IsOpen)
+                        {
+                            channel.BasicNack(args.DeliveryTag, multiple: false, requeue: true);
+                            return;
+                        }
+                    }
+
+                    _logger.LogError(ex, "Consuming {EventType} failed after retry; message moved to dead-letter queue.", eventName);
                     if (channel.IsOpen)
                     {
                         channel.BasicNack(args.DeliveryTag, multiple: false, requeue: false);
@@ -154,6 +168,7 @@ public sealed class RabbitMqEventBus : IEventBus, IDisposable
                 _publishChannel = _connection.CreateModel();
                 _publishChannel.ExchangeDeclare(_options.RabbitMq.Exchange, ExchangeType.Topic, durable: true, autoDelete: false, arguments: null);
                 _publishChannel.ExchangeDeclare(_options.RabbitMq.DeadLetterExchange, ExchangeType.Topic, durable: true, autoDelete: false, arguments: null);
+                _publishChannel.ConfirmSelect();
             }
 
             return _publishChannel;

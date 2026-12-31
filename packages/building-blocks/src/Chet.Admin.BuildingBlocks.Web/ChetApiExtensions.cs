@@ -79,6 +79,8 @@ public static class ChetApiExtensions
         services.AddScoped<ICorrelationContext, HttpCorrelationContext>();
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddOptions<InternalServiceOptions>()
+            .Bind(configuration.GetSection(InternalServiceOptions.SectionName));
 
         services.AddControllers(options => options.Filters.Add<ValidationFilter>())
             .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -99,6 +101,7 @@ public static class ChetApiExtensions
 
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseMiddleware<ExceptionHandlingMiddleware>();
+        app.UseMiddleware<InternalServiceAuthMiddleware>();
 
         var apiOptions = app.Services.GetRequiredService<ChetApiOptions>();
         if (apiOptions.EnableSwagger && app.Environment.IsDevelopment())

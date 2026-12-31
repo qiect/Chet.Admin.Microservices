@@ -39,4 +39,13 @@ public sealed class LoginLockoutOptions
     public int MaxFailCount { get; set; } = 5;
 
     public int LockMinutes { get; set; } = 15;
+
+    /// <summary>按 IP 维度的失败阈值（在窗口内累计），防止攻击者恶意锁定任意已知账号。</summary>
+    public int MaxFailCountPerIp { get; set; } = 20;
+
+    /// <summary>IP 失败计数窗口（分钟）。</summary>
+    public int IpWindowMinutes { get; set; } = 10;
+
+    /// <summary>IP 封禁时长（分钟）。</summary>
+    public int IpLockMinutes { get; set; } = 15;
 }

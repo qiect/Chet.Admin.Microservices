@@ -76,12 +76,49 @@ public sealed class PasswordAndCaptchaTests
     }
 
     [Fact]
-    public void CaptchaSvgContainsRenderedCharacters()
+    public void CaptchaSvgDoesNotLeakCodeAsText()
     {
         var svg = CaptchaSvg.Render("AB12");
 
         Assert.StartsWith("<svg", svg, StringComparison.Ordinal);
-        Assert.Contains(">A</text>", svg, StringComparison.Ordinal);
-        Assert.Contains(">2</text>", svg, StringComparison.Ordinal);
+        Assert.Contains("<image href='data:image/png;base64,", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("<text", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("AB12", svg, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CaptchaPngRendererProducesValidPng()
+    {
+        var png = CaptchaPngRenderer.Render("XY89");
+
+        // PNG 魔数 + IHDR
+        Assert.True(png.Length > 33);
+        Assert.Equal(0x89, png[0]);
+        Assert.Equal(0x50, png[1]); // 'P'
+        Assert.Equal(0x4E, png[2]); // 'N'
+        Assert.Equal(0x47, png[3]); // 'G'
+    }
+
+    [Fact]
+    public void LoginThrottleBlocksIpAfterRepeatedFailures()
+    {
+        var options = Options.Create(new IdentitySecurityOptions
+        {
+            LoginLockout = new LoginLockoutOptions { MaxFailCountPerIp = 3, IpWindowMinutes = 10, IpLockMinutes = 15 },
+        });
+        var throttle = new LoginThrottleService(options);
+
+        Assert.False(throttle.IsBlocked("203.0.113.9"));
+        throttle.RecordFailure("203.0.113.9");
+        throttle.RecordFailure("203.0.113.9");
+        Assert.False(throttle.IsBlocked("203.0.113.9"));
+
+        throttle.RecordFailure("203.0.113.9");
+        Assert.True(throttle.IsBlocked("203.0.113.9"));
+
+        // 成功登录清空计数；其他 IP 不受影响
+        throttle.RecordSuccess("203.0.113.9");
+        Assert.False(throttle.IsBlocked("203.0.113.9"));
+        Assert.False(throttle.IsBlocked("198.51.100.7"));
     }
 }

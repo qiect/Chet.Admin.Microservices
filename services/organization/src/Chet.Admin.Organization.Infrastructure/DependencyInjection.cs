@@ -1,3 +1,4 @@
+using Chet.Admin.BuildingBlocks.Infrastructure;
 using Chet.Admin.BuildingBlocks.Infrastructure.Messaging;
 using Chet.Admin.Organization.Application;
 using Chet.Admin.Organization.Application.Abstractions;
@@ -39,12 +40,12 @@ public static class DependencyInjection
         {
             client.BaseAddress = new Uri(configuration["Services:Identity:BaseUrl"] ?? "http://localhost:5101");
             client.Timeout = TimeSpan.FromSeconds(15);
-        });
+        }).WithInternalServiceToken(configuration);
         services.AddHttpClient<IAuthorizationAccessClient, AuthorizationAccessClient>(client =>
         {
             client.BaseAddress = new Uri(configuration["Services:Authorization:BaseUrl"] ?? "http://localhost:5103");
             client.Timeout = TimeSpan.FromSeconds(15);
-        });
+        }).WithInternalServiceToken(configuration);
         return services;
     }
 

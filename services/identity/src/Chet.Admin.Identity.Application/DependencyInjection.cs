@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddSingleton<CaptchaService>();
         services.AddSingleton<OnlineUserService>();
+        services.AddSingleton<LoginThrottleService>();
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<AuthService>();
         services.AddScoped<UserService>();

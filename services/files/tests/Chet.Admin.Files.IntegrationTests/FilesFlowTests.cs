@@ -56,7 +56,16 @@ public sealed class FilesFlowTests : IClassFixture<FilesApiFactory>
         Assert.Equal(PngBytes, await downloadResponse.Content.ReadAsByteArrayAsync());
 
         var storedName = file.FilePath["uploads/".Length..];
-        var staticResponse = await _factory.CreateClient().GetAsync($"/uploads/{storedName}");
+        // 未认证且无签名 → 401（/uploads 不再公开）
+        var anonymousResponse = await _factory.CreateClient().GetAsync($"/uploads/{storedName}");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
+        // 持有签名 URL 的匿名请求 → 200
+        Assert.Contains("sig=", file.FileUrl, StringComparison.Ordinal);
+        var signedResponse = await _factory.CreateClient().GetAsync($"/{file.FileUrl}");
+        Assert.Equal(HttpStatusCode.OK, signedResponse.StatusCode);
+        Assert.Equal(PngBytes, await signedResponse.Content.ReadAsByteArrayAsync());
+        // 携带认证头的请求 → 200
+        var staticResponse = await admin.GetAsync($"/uploads/{storedName}");
         Assert.Equal(HttpStatusCode.OK, staticResponse.StatusCode);
         Assert.True(staticResponse.Headers.TryGetValues("X-Content-Type-Options", out var nosniff));
         Assert.Contains("nosniff", nosniff);

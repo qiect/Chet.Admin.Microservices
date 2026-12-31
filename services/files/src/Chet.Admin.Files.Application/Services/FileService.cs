@@ -36,12 +36,21 @@ public sealed class FileService
     private readonly IFilesDbContext _dbContext;
     private readonly ILogger<FileService> _logger;
     private readonly string _uploadDir;
+    private readonly string _urlSigningSecret;
+    private readonly TimeSpan _downloadUrlTtl;
 
-    public FileService(IFilesDbContext dbContext, IOptions<FilesStorageOptions> options, ILogger<FileService> logger)
+    public FileService(
+        IFilesDbContext dbContext,
+        IOptions<FilesStorageOptions> options,
+        IOptions<Chet.Admin.BuildingBlocks.Application.Security.JwtOptions> jwtOptions,
+        ILogger<FileService> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(jwtOptions);
         _dbContext = dbContext;
         _logger = logger;
+        _urlSigningSecret = jwtOptions.Value.SecretKey;
+        _downloadUrlTtl = TimeSpan.FromMinutes(Math.Max(1, options.Value.DownloadUrlTtlMinutes));
         var configuredPath = string.IsNullOrWhiteSpace(options.Value.UploadsPath) ? "data/uploads" : options.Value.UploadsPath;
         _uploadDir = Path.IsPathRooted(configuredPath)
             ? Path.GetFullPath(configuredPath)
@@ -157,6 +166,18 @@ public sealed class FileService
         return entity is null ? null : ToDto(entity);
     }
 
+    public async Task<FileDto?> GetByStoredNameAsync(string storedName, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(storedName))
+        {
+            return null;
+        }
+
+        var entity = await _dbContext.Files.AsNoTracking()
+            .FirstOrDefaultAsync(f => f.StoredName == storedName, cancellationToken).ConfigureAwait(false);
+        return entity is null ? null : ToDto(entity);
+    }
+
     public async Task<(byte[] Data, string ContentType, string FileName)?> DownloadAsync(int id, CancellationToken cancellationToken = default)
     {
         var entity = await _dbContext.Files.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id, cancellationToken).ConfigureAwait(false);
@@ -189,11 +210,12 @@ public sealed class FileService
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static FileDto ToDto(Domain.FileEntity entity) => new()
+    private FileDto ToDto(Domain.FileEntity entity) => new()
     {
         Id = entity.Id,
         FileName = entity.FileName,
         FilePath = entity.FilePath,
+        FileUrl = UploadAccessToken.BuildUrl(entity.FilePath, _urlSigningSecret, _downloadUrlTtl),
         ContentType = entity.ContentType,
         FileSize = entity.FileSize,
         UploaderId = entity.UploaderId,
