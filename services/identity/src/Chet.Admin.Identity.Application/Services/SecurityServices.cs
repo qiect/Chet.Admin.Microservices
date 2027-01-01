@@ -124,7 +124,7 @@ public static class CaptchaPngRenderer
     private const int GlyphHeight = 7 * Scale;
     private const int CharSpacing = 8;
 
-    private static readonly IReadOnlyDictionary<char, string[]> Glyphs = new Dictionary<char, string[]>
+    private static readonly Dictionary<char, string[]> Glyphs = new()
     {
         ['A'] = [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
         ['B'] = ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],

@@ -12,6 +12,7 @@ WORKDIR /src
 COPY ["Directory.Build.props", "./"]
 COPY ["Directory.Packages.props", "./"]
 COPY ["global.json", "./"]
+COPY [".editorconfig", "./"]
 COPY ["apps/gateway/", "./apps/gateway/"]
 
 RUN dotnet restore "apps/gateway/src/Chet.Admin.Gateway/Chet.Admin.Gateway.csproj"

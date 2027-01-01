@@ -12,6 +12,7 @@ WORKDIR /src
 COPY ["Directory.Build.props", "./"]
 COPY ["Directory.Packages.props", "./"]
 COPY ["global.json", "./"]
+COPY [".editorconfig", "./"]
 COPY ["packages/building-blocks/", "./packages/building-blocks/"]
 COPY ["packages/contracts/", "./packages/contracts/"]
 COPY ["services/identity/", "./services/identity/"]
