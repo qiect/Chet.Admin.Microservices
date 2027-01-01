@@ -9,6 +9,7 @@ namespace Chet.Admin.Organization.Api.Controllers;
 /// 服务间内部接口：不经网关暴露，仅供应内部目录/统计查询。
 /// </summary>
 [ApiController]
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("internal/departments")]
 [AllowAnonymous]
 public sealed class InternalDepartmentsController : ControllerBase

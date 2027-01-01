@@ -186,6 +186,10 @@ public static class ChetApiExtensions
                 },
             });
             options.EnableAnnotations();
+            foreach (var xmlFile in Directory.GetFiles(AppContext.BaseDirectory, "Chet.Admin.*.xml"))
+            {
+                options.IncludeXmlComments(xmlFile, includeControllerXmlComments: true);
+            }
         });
     }
 

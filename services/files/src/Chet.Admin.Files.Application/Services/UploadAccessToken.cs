@@ -5,7 +5,7 @@ namespace Chet.Admin.Files.Application.Services;
 
 /// <summary>
 /// 静态文件签名访问令牌：HMAC-SHA256(storedName:expiresUtcSeconds)。
-/// 用于 <img> 等浏览器无法携带 Authorization 头的场景；未认证访问 /uploads 必须持有有效签名。
+/// 用于 &lt;img&gt; 等浏览器无法携带 Authorization 头的场景；未认证访问 /uploads 必须持有有效签名。
 /// </summary>
 public static class UploadAccessToken
 {

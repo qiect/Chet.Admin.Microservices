@@ -9,6 +9,7 @@ namespace Chet.Admin.Audit.Api.Controllers;
 /// 服务间内部接口：为 Dashboard 提供统计、趋势与最近日志聚合，不经网关暴露。
 /// </summary>
 [ApiController]
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("internal/audit/dashboard")]
 [AllowAnonymous]
 public sealed class InternalAuditController : ControllerBase

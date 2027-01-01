@@ -9,6 +9,7 @@ namespace Chet.Admin.Authorization.Api.Controllers;
 /// 服务间内部接口：访问权限投影、用户角色分配、数据权限范围与统计，不经网关暴露。
 /// </summary>
 [ApiController]
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("internal")]
 [AllowAnonymous]
 public sealed class InternalAuthorizationController : ControllerBase

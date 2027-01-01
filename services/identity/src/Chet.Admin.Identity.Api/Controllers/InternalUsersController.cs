@@ -9,6 +9,7 @@ namespace Chet.Admin.Identity.Api.Controllers;
 /// 服务间内部接口：用户基础信息、统计、数据权限用户过滤与令牌版本失效，不经网关暴露。
 /// </summary>
 [ApiController]
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("internal/users")]
 [AllowAnonymous]
 public sealed class InternalUsersController : ControllerBase

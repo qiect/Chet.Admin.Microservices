@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Chet.Admin.Audit.Api.Controllers;
 
+/// <summary>
+/// 操作日志接口：数据权限范围内的分页查询与按时间清理。
+/// </summary>
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
@@ -21,6 +24,19 @@ public sealed class AuditLogsController : ControllerBase
         _auditLogService = auditLogService;
     }
 
+    /// <summary>
+    /// 分页查询操作日志。
+    /// </summary>
+    /// <remarks>按当前用户的数据权限范围过滤，按操作时间倒序返回。</remarks>
+    /// <param name="pageNumber">页码，从 1 开始。</param>
+    /// <param name="pageSize">每页条数。</param>
+    /// <param name="keyword">按用户名、描述或请求路径模糊搜索。</param>
+    /// <param name="userId">按操作人 ID 过滤。</param>
+    /// <param name="module">按业务模块过滤。</param>
+    /// <param name="action">按操作动作过滤。</param>
+    /// <param name="startTime">开始时间（UTC）。</param>
+    /// <param name="endTime">结束时间（UTC）。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     [HttpGet("paged")]
     [RequirePermission("system:audit:list")]
     public async Task<IActionResult> GetPagedAuditLogs(
@@ -49,6 +65,11 @@ public sealed class AuditLogsController : ControllerBase
         return Ok(PaginatedResponse<AuditLogDto>.Ok(result.Items, result.Metadata.TotalCount, result.Metadata.PageNumber, result.Metadata.PageSize, "Audit logs retrieved successfully"));
     }
 
+    /// <summary>
+    /// 清理指定时间之前的操作日志。
+    /// </summary>
+    /// <param name="before">截止时间，删除 operatedAt 早于该时间的日志。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     [HttpDelete("clear")]
     [RequirePermission("system:audit:clear")]
     public async Task<IActionResult> ClearAuditLogs([FromQuery] DateTime before, CancellationToken cancellationToken)
