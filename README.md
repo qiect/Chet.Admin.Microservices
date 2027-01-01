@@ -80,6 +80,7 @@ Chet.Admin.Microservices/
 ├── deploy/                              # 部署边界说明
 ├── docs/                                # architecture / development / reference / operations
 ├── tools/verify-stack.ps1               # 一键构建测试 + 七服务网关冒烟
+├── tools/rename/                        # 模板重命名工具（Node 零依赖）
 └── .github/workflows/ci.yml
 ```
 
@@ -101,6 +102,19 @@ Chet.Admin.Microservices/
 - .NET SDK 10.0+（`global.json` 固定 10.0.300）
 - 可选：Docker / Docker Compose（RabbitMQ 与完整容器编排）
 - 前端：Node.js 20+、pnpm 9
+
+### 改为自己的公司与项目名
+
+模板默认以 `Chet.Admin` 命名。首次下载后可用 `tools/rename`（Node 零依赖）一次性替换命名空间、项目/文件/文件夹名、容器与队列前缀、前端标题：
+
+```bash
+# 先预览（只读，不写入）
+node tools/rename/bin.mjs --dry-run --name MyApp.Admin --github mycompany/MyApp.Admin
+# 确认后执行（默认执行 dotnet build 校验，失败且工作区干净时可回滚）
+node tools/rename/bin.mjs --name MyApp.Admin --github mycompany/MyApp.Admin
+```
+
+不带参数运行 `node tools/rename/bin.mjs` 进入交互式问答；更多参数见 `--help`。
 
 ### 构建与测试
 
