@@ -1,4 +1,4 @@
-# Chet.Admin
+# Chet.Admin.Microservices
 
 <p align="center">
   <strong>基于 .NET 10 的完整后台微服务模板（YARP + Clean Architecture + Outbox/Inbox + RabbitMQ）</strong>
@@ -22,9 +22,9 @@
 
 ## 简介
 
-本分支（`feat/microservices-template`）把原 Chet.Admin 单体的后台能力完整拆分到微服务架构中，保留原有 Vue 管理端与接口契约：
+`Chet.Admin.Microservices` 是基于 **.NET 10** 的后台管理微服务模板，包含统一网关、七个可独立运行与存储的业务服务、共享构建块、跨服务契约以及内置的 Vue 管理端：
 
-- **API Gateway**（`apps/gateway`）：YARP 反向代理、CORS、限流、`X-Correlation-Id` 透传、统一入口。
+- **API Gateway**（`apps/gateway`）：YARP 反向代理、CORS、限流、真实客户端 IP 还原、`X-Correlation-Id` 透传、统一入口。
 - **七个可独立运行的服务**（`services/*`）：
 
 | 服务 | 端口 | 独立 SQLite | 核心能力 |
@@ -41,9 +41,9 @@
   - `Chet.Admin.BuildingBlocks`：实体/聚合根基类。
   - `Chet.Admin.BuildingBlocks.Application`：用例抽象、集成事件与事件总线、分页模型、统一异常、JWT 配置。
   - `Chet.Admin.BuildingBlocks.Infrastructure`：共享 `ChetDbContext`（Outbox/Inbox 表）、Outbox 投递器、InMemory/RabbitMQ 事件总线、Inbox 幂等守卫、迁移辅助。
-  - `Chet.Admin.BuildingBlocks.Web`：统一主机配置（Serilog、健康检查、ApiVersioning、Swagger、JWT 认证）、`ApiResponse`/`PaginatedResponse` 契约、`ValidationFilter`、权限策略（`[RequirePermission]`）、强制改密与审计中间件。
+  - `Chet.Admin.BuildingBlocks.Web`：统一主机配置（Serilog、健康检查、ApiVersioning、Swagger、JWT 认证）、`ApiResponse`/`PaginatedResponse` 契约、`ValidationFilter`、权限策略（`[RequirePermission]`）、强制改密与审计中间件、内部接口令牌校验。
 - **跨服务契约**（`packages/contracts`）：`Identity.Contracts`、`Authorization.Contracts`、`Organization.Contracts`、`Audit.Contracts`，包含集成事件与内部接口 DTO。
-- **前端保留并保持兼容**（`apps/admin-web`，Vben Admin 5.7）：后端网关按原单体的 `/api/v1/auth/**`、`/api/v1/users/**`、`/api/v1/roles/**` 等路径路由，响应仍为 `{ statusCode, success, message, timestamp, data }`，分页仍为 `data.items + data.metadata.totalCount`，前端仅需将请求代理指向网关（`vite.config.ts` 已指向 `http://localhost:5100`）。
+- **管理端**（`apps/admin-web`，Vben Admin 5.7）：经网关访问后端，接口路径统一为 `/api/v1/**`（如 `/api/v1/auth/**`、`/api/v1/users/**`、`/api/v1/roles/**`），响应统一为 `{ statusCode, success, message, timestamp, data }`，分页为 `data.items + data.metadata.totalCount`；开发代理已指向网关 `http://localhost:5100`。
 
 ### 内置种子数据
 
@@ -56,7 +56,7 @@
 ## 项目结构
 
 ```text
-Chet.Admin/
+Chet.Admin.Microservices/
 ├── Chet.Admin.Microservices.slnx        # 全仓库统一解决方案
 ├── Directory.Build.props                # 统一分析器/可空/警告即错误
 ├── Directory.Packages.props             # 中央包版本管理
@@ -65,7 +65,7 @@ Chet.Admin/
 ├── .env.example
 ├── apps/
 │   ├── gateway/                         # Chet.Admin.Gateway（YARP）
-│   └── frontend/                        # Vben Admin 5.7 Monorepo
+│   └── admin-web/                       # Vben Admin 5.7 Monorepo（管理端）
 ├── services/
 │   ├── identity/                        # 四层 + tests + slnx + Dockerfile
 │   ├── authorization/
@@ -85,14 +85,14 @@ Chet.Admin/
 
 ## 核心特性
 
-- **完整功能对齐单体**：认证、用户、角色、菜单、部门、字典、仪表盘、通知、审计、文件全部迁移为微服务并保持旧接口契约。
+- **完整后台能力**：认证、用户、角色、菜单、部门、字典、仪表盘、通知、审计、文件均由对应微服务提供，网关统一暴露 `/api/v1/**` 接口。
 - **认证与安全**：Identity 签发 JWT（`sub`、`name`、`email`、`role`、`permission`、`token_version`、`must_change_password`）；各服务校验签名/签发方/受众/有效期；BCrypt 密码；刷新令牌仅存 SHA-256 摘要并轮换；登录失败锁定；强制改密拦截；`[RequirePermission]` 权限码校验（`admin` 角色或 `permission` 声明）。
-- **服务间协作**：同步内部接口（`/internal/*`，不经网关暴露）用于访问权限投影、数据权限解析、部门目录、用户统计与仪表盘聚合；异步事件（Outbox + RabbitMQ + Inbox）用于审计日志与注册欢迎通知。
+- **服务间协作**：同步内部接口（`/internal/*`，携带 `X-Internal-Token`，不经网关暴露）用于访问权限投影、数据权限解析、部门目录、用户统计与仪表盘聚合；异步事件（Outbox + RabbitMQ + Inbox）用于审计日志与注册欢迎通知。
 - **数据权限**：角色数据权限支持 `All`、`Self`、`Dept`、`DeptAndChild`、`Custom`，用户、部门、审计与在线用户查询按当前用户范围过滤。
 - **可靠事件**：业务写入与 Outbox 同事务提交；RabbitMQ topic exchange `chet.events` + 死信 `chet.events.dlx`；消费端 Inbox 幂等；本地/测试可切 InMemory。
 - **统一响应契约**：`{ statusCode, success, message, timestamp, data }`；分页 `data.items + data.metadata.{pageNumber,pageSize,totalCount,totalPages}`；校验错误返回 `success=false` + `errors`。
 - **可观测与运维**：`/health/live`、`/health/ready`（数据库检查）、Serilog 结构化日志、Swagger（Development）、Dockerfile 与 Compose 一键编排。
-- **测试与冒烟**：39 个单测/集成测试覆盖 7 个服务；`tools/verify-stack.ps1` 启动全部服务经网关做端到端冒烟。
+- **测试与冒烟**：41 个单测/集成测试覆盖 7 个服务；`tools/verify-stack.ps1` 启动全部服务经网关做端到端冒烟。
 
 ## 快速开始
 
@@ -167,13 +167,13 @@ pnpm install
 pnpm dev
 ```
 
-`apps/admin-web/apps/web-antd/vite.config.ts` 已将 `/api` 与 `/uploads` 代理到 `http://localhost:5100`（网关），前端接口路径保持不变（旧单体契约）。
+`apps/admin-web/apps/web-antd/vite.config.ts` 已将 `/api` 与 `/uploads` 代理到网关 `http://localhost:5100`，前端统一以 `/api/v1` 作为接口基础路径。
 
 ### Docker Compose（含 RabbitMQ）
 
 ```bash
 cp .env.example .env
-# 设置 JWT_SECRET_KEY（≥32 字符）以及 RabbitMQ 账号密码
+# 设置 JWT_SECRET_KEY（≥32 字符）、INTERNAL_SERVICE_TOKEN 以及 RabbitMQ 账号密码
 docker compose up --build
 ```
 

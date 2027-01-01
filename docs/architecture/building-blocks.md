@@ -24,7 +24,7 @@
 ### 分页（`Common/Pagination.cs`）
 
 - `PagedRequest`：`PageNumber`（默认 1）、`PageSize`（默认 20，上限 100）、`Keyword`、`DictType`、`Skip`、`Normalize(maxPageSize = 100)`。
-- `PagedResult<T>`：`Items` + `Metadata`（`PageNumber`、`PageSize`、`TotalCount`、`TotalPages`、`HasPreviousPage`、`HasNextPage`），JSON 输出为 `{ "items": [...], "metadata": { "totalCount": ... } }`，与旧前端契约一致。
+- `PagedResult<T>`：`Items` + `Metadata`（`PageNumber`、`PageSize`、`TotalCount`、`TotalPages`、`HasPreviousPage`、`HasNextPage`），JSON 输出为 `{ "items": [...], "metadata": { "totalCount": ... } }`，与前端分页契约一致。
 
 ### 异常（`Exceptions.cs`）
 
@@ -68,6 +68,12 @@
 - `AddChetApi(configuration, configure)`：注册 `ICurrentUser`/`ICorrelationContext`、权限策略提供器与处理器、Controllers（含 `ValidationFilter`、枚举转字符串）、API 版本（URL 段 / `X-API-Version` / `api-version` 查询）、Swagger（Bearer）、JWT Bearer 认证（`MapInboundClaims=false`、`NameClaimType=ClaimTypes.Name`、`RoleClaimType=ClaimTypes.Role`，`OnChallenge` 输出 `ApiResponse` 401）。`Jwt` 配置校验：密钥 ≥32 字符、Production 禁止 `DevelopmentSecret`、有效期为正。
 - `UseChetApi()` 管道顺序：`CorrelationIdMiddleware` → `ExceptionHandlingMiddleware` →（Development）Swagger → `UseAuthentication` → `UseAuthorization` → `PasswordChangeRequiredMiddleware` → `AuditLogMiddleware`。
 - `MapChetEndpoints()`：映射 `/health/live`、`/health/ready`，响应 `{ status, checks }`。
+
+### 内部接口防护（`InternalServiceAuthMiddleware`）
+
+- 所有 `/internal/*` 请求必须携带与 `Internal:SharedToken` 一致的 `X-Internal-Token` 请求头（常量时间比较），否则返回 403 + `ApiResponse.Error`。
+- `Internal:SharedToken` 为空时：Development 放行（本地联调）；Production 拒绝全部 `/internal/*` 请求（fail-closed）。
+- 各服务内部 HTTP 客户端通过 `HttpClientExtensions` 自动附加 `X-Internal-Token`。
 
 ### 统一响应（`Responses/ApiResponse.cs`）
 

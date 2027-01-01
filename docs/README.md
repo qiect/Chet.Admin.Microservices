@@ -1,6 +1,6 @@
 # 文档中心
 
-本目录是 `Chet.Admin` 微服务模板框架的官方文档，按 **架构 / 开发 / 参考 / 运维** 四类组织，内容与 `feat/microservices-template` 分支代码保持同步；修改架构、配置或接口时应同步更新对应文档。
+本目录是 `Chet.Admin.Microservices` 微服务模板的官方文档，按 **架构 / 开发 / 参考 / 运维** 四类组织，内容与仓库 `main` 分支代码保持同步；修改架构、配置或接口时应同步更新对应文档。
 
 ## 文档导航
 
@@ -18,7 +18,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [快速开始](./development/getting-started.md) | 环境要求、构建测试、本地启动七服务、Compose、冒烟脚本、前端开发 |
-| [服务开发规范](./development/service-development.md) | 分层约定、旧契约兼容、DI 组合、EF Core 迁移、新增接口/事件/服务步骤 |
+| [服务开发规范](./development/service-development.md) | 分层约定、统一响应契约、DI 组合、EF Core 迁移、新增接口/事件/服务步骤 |
 | [测试指南](./development/testing.md) | 单元测试、集成测试（外部端口 Fake）、隔离策略、运行与 CI |
 
 ### 参考（Reference）
@@ -53,4 +53,4 @@ docs/
 └── operations/     # 部署、运维与可观测性
 ```
 
-> `apps/admin-web` 作为独立前端工作区保留，其自身工具链与说明位于前端目录内部；与后端网关的对接方式见 [API 参考](./reference/api.md#前端接入说明)。
+> `apps/admin-web` 是仓库内置的独立前端工作区，其自身工具链与说明位于前端目录内部；与后端网关的对接方式见 [API 参考](./reference/api.md#前端接入说明)。

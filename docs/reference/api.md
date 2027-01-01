@@ -1,6 +1,6 @@
 # API 参考
 
-所有外部调用统一经网关（本地 `http://localhost:5100`，Compose `http://localhost:8080`）进入；服务直连端口仅用于本地调试、Swagger 与容器健康检查。网关按旧单体路径前缀转发，**与 `apps/admin-web` 现有接口契约完全兼容**。
+所有外部调用统一经网关（本地 `http://localhost:5100`，Compose `http://localhost:8080`）进入；服务直连端口仅用于本地调试、Swagger 与容器健康检查。网关按 `/api/v1` 路径前缀转发到对应服务，响应契约与 `apps/admin-web` 管理端一致。
 
 ## 1. 通用约定
 
@@ -21,7 +21,7 @@
 - 分页响应 `data` 为 `{ "items": [...], "metadata": { "pageNumber": 1, "pageSize": 20, "totalCount": 2, "totalPages": 1, "hasPreviousPage": false, "hasNextPage": false } }`。
 - 校验错误（HTTP 400）：`{ "statusCode": 400, "success": false, "message": "Validation failed", "timestamp": "...", "errors": { "Email": ["请输入有效的邮箱地址"] } }`。
 - 业务异常：HTTP 状态码与 `statusCode` 一致（400/401/403/404/409/500），`success=false`，`message` 为错误信息。
-- 登录接口特殊约定：凭证错误、验证码错误、账号锁定均返回 HTTP 200 + `success=false`、`statusCode=400`、`message`（如“邮箱或密码错误”“验证码错误或已过期”）。
+- 登录接口特殊约定：凭证错误、验证码错误、账号锁定均返回 HTTP 200 + `success=false`、`statusCode=400`、`message`（如“邮箱或密码错误”“验证码错误或已过期”）；同一 IP 短时间内失败次数过多时返回 `statusCode=429`（“登录尝试过于频繁，请稍后再试”）。
 - 时间字段为 UTC ISO-8601；字段 camelCase。
 - `Content-Disposition` 下载与上传文件流 `/uploads/*` 不包 `ApiResponse`。
 
@@ -67,8 +67,8 @@
 
 | 方法与路径 | 权限 | 说明 |
 | --- | --- | --- |
-| `GET /captcha` | 匿名 | 返回 `{ id, svg }`（4 位字符 SVG，5 分钟一次性） |
-| `POST /login` | 匿名 | 请求 `{ email, password, captchaId?, captchaCode? }`。验证码开启时必须提供；失败计数达阈值（默认 5）锁定 15 分钟；成功返回 `{ accessToken, refreshToken, requireCaptcha, lockedUntil, mustChangePassword }`；失败返回 HTTP 200 + `success=false`、`statusCode=400` |
+| `GET /captcha` | 匿名 | 返回 `{ id, svg }`（内嵌 PNG 位图的 SVG data-URI，5 分钟一次性） |
+| `POST /login` | 匿名 | 请求 `{ email, password, captchaId?, captchaCode? }`。验证码开启时必须提供；失败计数达阈值（默认 5）锁定 15 分钟；同一 IP 连续失败会触发登录限流（`statusCode=429`）；成功返回 `{ accessToken, refreshToken, requireCaptcha, lockedUntil, mustChangePassword }`；失败返回 HTTP 200 + `success=false`、`statusCode=400` |
 | `POST /refresh-token` | 匿名 | 请求 `{ accessToken, refreshToken }`（accessToken 可过期）→ 返回 `{ accessToken, refreshToken }`；无效/过期返回 401 |
 | `POST /logout` | 已登录 | 清空刷新令牌、`token_version++`、标记离线 |
 | `GET /user-info` | 已登录 | 返回 `{ id, name, email, departmentId, avatar, roles: string[], permissions: string[] }` |
@@ -204,13 +204,16 @@
 | `GET /api/v1/files?pageNumber&pageSize&keyword` | `system:file:list` | `data` 为 `{ items: FileDto[], total }`（注意此接口为 `{ items, total }`，与前端 `getFileListApi` 一致）；`keyword` 匹配文件名 |
 | `POST /api/v1/files/upload` | `system:file:upload` | `multipart/form-data` 字段 `file`；单文件 ≤10MB；扩展名白名单 jpg/jpeg/png/gif/bmp/pdf/doc/xls/ppt/docx/xlsx/pptx/txt/zip/rar；校验文件头魔数（txt 不允许 NUL 字节）；存储名 `{guid}{ext}`；返回上传后的 `FileDto` |
 | `GET /api/v1/files/{id}` | `system:file:list` | 文件元数据；不存在 404 |
+| `GET /api/v1/files/file-url?path=uploads/{storedName}` | 已登录 | 返回 `{ fileUrl }`，为静态路径生成带 `expires+sig` 的 HMAC 签名访问 URL（有效期见 `Storage:DownloadUrlTtlMinutes`） |
 | `GET /api/v1/files/{id}/download` | `system:file:list` | 返回原始文件流（`Content-Type` 由服务端按扩展名推导，下载文件名为原始文件名） |
 | `DELETE /api/v1/files/{id}` | `system:file:delete` | 删除物理文件与元数据 |
-| `GET /uploads/{storedName}` | 无（静态资源） | 直接访问上传文件，响应带 `X-Content-Type-Options: nosniff` |
+| `GET /uploads/{storedName}` | 已登录或有效签名 | 静态访问上传文件；未携带认证信息时须提供有效 `expires`、`sig` 查询参数，否则 401；响应带 `X-Content-Type-Options: nosniff` |
 
-`FileDto`：`{ id, fileName, filePath, contentType, fileSize, uploaderId, createdAt }`；`filePath` 形如 `uploads/{storedName}`，可直接拼前端地址访问。上传错误（非白名单、签名不匹配、空文件、超过 10MB）返回 HTTP 400 + `ApiResponse.Error`。
+`FileDto`：`{ id, fileName, filePath, fileUrl, contentType, fileSize, uploaderId, createdAt }`；`filePath` 为不带签名的静态路径（形如 `uploads/{storedName}`），`fileUrl` 为带签名与过期时间的访问 URL（用于 `<img>` 等无法携带 `Authorization` 头的场景）。上传错误（非白名单、签名不匹配、空文件、超过 10MB）返回 HTTP 400 + `ApiResponse.Error`。
 
 ## 11. 内部接口（不经网关，仅服务间调用）
+
+所有 `/internal/*` 端点均为服务间调用，不配置网关路由；调用方必须携带与 `Internal:SharedToken` 一致的 `X-Internal-Token` 请求头（Development 未配置时放行，Production 未配置时一律拒绝）。
 
 | 服务 | 端点 | 返回 |
 | --- | --- | --- |
@@ -233,7 +236,7 @@
 
 ## 12. 前端接入说明
 
-- 前端基础路径 `VITE_GLOB_API_URL=/api/v1` 保持不变；`apps/admin-web/apps/web-antd/vite.config.ts` 将 `/api` 与 `/uploads` 代理到网关 `http://localhost:5100`。
-- 前端调用的旧路径（`/auth/*`、`/users/*`、`/roles/*`、`/menus/*`、`/departments/*`、`/dictionaries/*`、`/dashboard/*`、`/notifications/*`、`/auditlogs/*`、`/files/*`、`/onlineusers/*`）全部由网关按前缀转发到对应服务，无需修改前端 API 文件。
-- 请求封装 `src/api/request.ts` 依赖 `{ success, data }` 包装与分页 `result.items / result.metadata.totalCount`，与本后端响应契约一致。
-- 请将 `src/api/system/dictionary.ts` 等使用到的资源路径保持一致：网关已覆盖所有现有调用路径；若前端新增调用，需要服务控制器实际存在的路由，网关无需改动（同一前缀内转发）。
+- 前端基础路径为 `VITE_GLOB_API_URL=/api/v1`；`apps/admin-web/apps/web-antd/vite.config.ts` 将 `/api` 与 `/uploads` 代理到网关 `http://localhost:5100`。
+- 前端接口路径（`/auth/*`、`/users/*`、`/roles/*`、`/menus/*`、`/departments/*`、`/dictionaries/*`、`/dashboard/*`、`/notifications/*`、`/auditlogs/*`、`/files/*`、`/onlineusers/*`）全部由网关按前缀转发到对应服务。
+- 请求封装 `src/api/request.ts` 依赖 `{ success, data }` 包装与分页 `result.items / result.metadata.totalCount`，与后端响应契约一致。
+- 若前端新增接口调用，只需对应服务的控制器实际存在该路由（同一 `/api/v1/<controller>` 前缀内网关无需改动）。

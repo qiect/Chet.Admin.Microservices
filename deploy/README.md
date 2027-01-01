@@ -2,7 +2,7 @@
 
 当前部署单元：
 
-- `apps/gateway`：YARP API 网关（统一入口，默认容器端口 8080，路由保持旧单体路径）
+- `apps/gateway`：YARP API 网关（统一入口，默认容器端口 8080，统一 `/api/v1` 路由前缀）
 - `services/identity`：Identity 服务（独立 SQLite 数据卷 `identity-data`）
 - `services/notification`：Notification 服务（独立 SQLite 数据卷 `notification-data`）
 - `services/authorization`：Authorization 服务（独立 SQLite 数据卷 `authorization-data`）
@@ -16,4 +16,4 @@
 
 部署文件只描述运行边界，不保存业务代码和真实密钥；生产环境的连接字符串、JWT 密钥、消息队列地址、服务间地址与 CORS 来源通过密钥管理系统或环境变量注入。
 
-> 前端 `apps/admin-web` 为独立工作区，已兼容网关路径与响应契约，开发代理指向 `http://localhost:5100`；接口契约见 [API 参考](../docs/reference/api.md#前端接入说明)。
+> 前端 `apps/admin-web` 为仓库内置的独立工作区，通过网关访问后端，开发代理指向 `http://localhost:5100`；接口契约见 [API 参考](../docs/reference/api.md#前端接入说明)。

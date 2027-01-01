@@ -61,6 +61,7 @@ Swagger：Development 环境各服务 `/swagger`（`http://localhost:5101/swagge
 | 通知列表 `senderName` 为空 | Identity `internal/users/{id}/basic` 不可达；确认 Identity 已启动及 `Services:Identity:BaseUrl` |
 | 审计分页 403/空 | 需要 `system:audit:list` 权限；非 `All` 数据权限用户只能看到自己及可见部门用户日志；确认 Authorization 数据范围接口可用 |
 | 文件上传 400 | 扩展名不在白名单、文件头签名与扩展名不匹配、为空或超过 10MB |
+| `/uploads/{name}` 401 | 未携带 `Authorization` 头且缺少有效的 `expires+sig` 签名；使用 `FileDto.FileUrl` 或调用 `GET /api/v1/files/file-url` 获取签名 URL |
 | `/uploads/{name}` 404 | 文件已被删除、`Storage:UploadsPath` 不一致或多实例使用本地磁盘；确认 Files 服务静态目录配置与网关 `/uploads` 路由 |
 | 本地多进程无事件 | 默认 `Messaging:Provider=InMemory`，跨进程需 RabbitMQ 或使用 Docker Compose |
 | 检查端口占用 | `netstat -ano | findstr "5100 5101 5102 5103 5104 5105 5106 5107"` |
@@ -68,8 +69,9 @@ Swagger：Development 环境各服务 `/swagger`（`http://localhost:5101/swagge
 ## 6. 本地快速诊断
 
 ```powershell
-# 启动后检查所有服务健康
-5100..5107 | ForEach-Object { Invoke-WebRequest "http://localhost:$($_)/health" -UseBasicParsing -ErrorAction SilentlyContinue | Select-Object StatusCode }
+# 启动后检查网关与各服务健康（网关为 /health，服务为 /health/live）
+Invoke-WebRequest "http://localhost:5100/health" -UseBasicParsing | Select-Object StatusCode
+5101..5107 | ForEach-Object { Invoke-WebRequest "http://localhost:$($_)/health/live" -UseBasicParsing -ErrorAction SilentlyContinue | Select-Object StatusCode }
 ```
 
 ```bash

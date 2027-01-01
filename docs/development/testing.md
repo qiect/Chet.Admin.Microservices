@@ -2,11 +2,11 @@
 
 ## 1. 测试资产总览
 
-全部测试通过 `dotnet test Chet.Admin.Microservices.slnx --no-restore --no-build -m:1` 运行，共 39 个用例：
+全部测试通过 `dotnet test Chet.Admin.Microservices.slnx --no-restore --no-build -m:1` 运行，共 41 个用例：
 
 | 服务 | 测试项目 | 用例数 | 覆盖内容 |
 | --- | --- | --- | --- |
-| Identity | `UnitTests` | 9 | 密码哈希/策略校验、改密标记与有效期、验证码（一次性/大小写/SVG）、用户默认值、登录与用户创建验证器 |
+| Identity | `UnitTests` | 11 | 密码哈希/策略校验、改密标记与有效期、验证码（一次性/大小写/不泄露明文/PNG 渲染）、登录 IP 限流、用户默认值与 `AssignId`、登录与用户创建验证器 |
 | Identity | `IntegrationTests` | 4 | 管理员登录 → `user-info`/`codes`/`profile`、刷新令牌轮换与旧令牌失效、验证码端点、登录失败 5 次锁定与管理员解锁、用户创建（强制改密拦截/强制改密/旧令牌失效/重新登录无权限）、用户分页/更新/分配角色/强制下线/删除、校验错误 400 `errors`、未认证 401、健康检查 |
 | Notification | `UnitTests` | 3 | 通知与接收人默认值、实例隔离 |
 | Notification | `IntegrationTests` | 3 | 通知创建/分页（回填发送者名）/我的通知/未读数/已读/全局通知/全部已读/删除；`UserRegisteredIntegrationEvent` 处理两次仅生成一条欢迎通知且 Inbox 幂等；鉴权与健康检查 |
@@ -16,7 +16,7 @@
 | Audit | `UnitTests` | 3 | 审计实体默认值、`AssignId`、分页请求默认值 |
 | Audit | `IntegrationTests` | 4 | 审计事件经 Handler 重复投递仅落库一次、管理员按关键字分页、非全局用户仅见自己范围日志、无权限 403；`clear?before=` 仅删除早于截止时间的日志；仪表盘 summary/trend/recent-logs 基于自建数据断言；鉴权与健康检查 |
 | Files | `UnitTests` | 3 | `FileService` 上传合法 PNG → 下载字节/类型/文件名一致 → 列表关键字过滤 → 删除（重复删除抛 `NotFoundException`）；非法扩展名/签名不匹配/文本含 NUL/空文件/超过 10MB 拒绝；文本与 PDF 上传及分页 |
-| Files | `IntegrationTests` | 3 | 上传（multipart）→ 列表 `{items,total}` → 详情 → 下载原始流 → `/uploads/{storedName}` 静态访问与 `X-Content-Type-Options: nosniff` → 删除后 404；非法扩展名/签名不匹配 400 与权限 403；鉴权与健康检查 |
+| Files | `IntegrationTests` | 3 | 上传（multipart）→ 列表 `{items,total}` → 详情 → 下载原始流 → `/uploads/{storedName}` 认证/签名访问与 `X-Content-Type-Options: nosniff` → 删除后 404；非法扩展名/签名不匹配 400 与权限 403；鉴权与健康检查 |
 
 ## 2. 集成测试约定
 

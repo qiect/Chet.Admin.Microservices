@@ -17,7 +17,7 @@
 
 ## 2. 路由与集群
 
-网关按**原单体的对外路径**路由，使保留的 `apps/admin-web` 无需修改接口路径，仅需代理到网关：
+网关按统一的 `/api/v1` 路径前缀路由，管理端 `apps/admin-web` 只需将请求代理指向网关即可访问全部后端能力：
 
 | Route | 匹配路径 | Cluster | 默认上游（本地） | Docker Compose 上游 |
 | --- | --- | --- | --- | --- |
@@ -50,11 +50,12 @@ environment:
 
 `Program.cs` 顺序：
 
-1. `UseSerilogRequestLogging()`：结构化请求日志（`Service=gateway`、`Environment`）。
-2. correlationId 中间件：读取/生成 `X-Correlation-Id`，写回请求头（供 YARP 转发）与响应头。
-3. `UseCors()`：默认策略。
-4. `UseRateLimiter()`：全局固定窗口限流。
-5. `MapHealthChecks("/health")` 与 `MapReverseProxy()`。
+1. `UseForwardedHeaders()`：还原反向代理/负载均衡后的真实客户端 IP（限流与审计按真实来源识别）。
+2. `UseSerilogRequestLogging()`：结构化请求日志（`Service=gateway`、`Environment`）。
+3. correlationId 中间件：读取/生成 `X-Correlation-Id`，写回请求头（供 YARP 转发）与响应头。
+4. `UseCors()`：默认策略。
+5. `UseRateLimiter()`：全局固定窗口限流。
+6. `MapHealthChecks("/health")` 与 `MapReverseProxy()`。
 
 ## 4. CORS
 
@@ -72,7 +73,7 @@ environment:
 ```
 
 - 分区键：客户端连接 IP；固定窗口，`QueueLimit = 0`，超限返回 `429 Too Many Requests`。
-- 位于反向代理/NAT 后时客户端共享出口 IP 配额；生产建议在入口负载均衡层透传真实 IP 并启用 `ForwardedHeaders`。
+- 已启用 `ForwardedHeaders` 还原代理后的真实客户端 IP；默认信任任意代理，生产环境应在网关配置 `KnownProxies`/`KnownNetworks` 限定为实际入口代理。
 
 ## 6. 本地运行与前端代理
 
@@ -82,7 +83,7 @@ ASPNETCORE_ENVIRONMENT=Development dotnet run --project apps/gateway/src/Chet.Ad
 
 默认监听 `http://localhost:5100`（`appsettings.json` 的 `Urls`）；Compose 监听容器 `8080`，映射到宿主机 `${GATEWAY_PORT:-8080}`。
 
-前端 `apps/admin-web/apps/web-antd/vite.config.ts` 已将 `/api` 与 `/uploads` 代理到 `http://localhost:5100`，`VITE_GLOB_API_URL=/api/v1` 保持不变。
+前端 `apps/admin-web/apps/web-antd/vite.config.ts` 已将 `/api` 与 `/uploads` 代理到 `http://localhost:5100`，前端接口基础路径为 `/api/v1`。
 
 ## 7. 演进建议
 

@@ -27,7 +27,7 @@
 - **Infrastructure**：
   - `XxxDbContext : ChetDbContext, IXxxDbContext`，重写 `OnModelCreatingCore`，提供 `IDesignTimeDbContextFactory<XxxDbContext>`（迁移生成用）。
   - `AddXxxInfrastructure(configuration)`：延迟从 `IConfiguration` 读取连接串（便于测试覆盖）、`AddScoped<IXxxDbContext>`、`AddChetDbContextMapping`、`AddChetMessaging`、`AddHttpClient<IXxxClient, XxxClient>`（地址取 `Services:*:BaseUrl`，超时 15s）、`AddHostedService<XxxConsumer>`（如有事件消费）。
-  - 种子数据：`SeedXxxAsync(this IServiceProvider)`，有数据则跳过，固定 Id 与旧模板保持一致。
+  - 种子数据：`SeedXxxAsync(this IServiceProvider)`，有数据则跳过，固定 Id 以便种子数据与集成测试稳定引用。
 - **Api**：控制器只做模型绑定、权限标注与 `ApiResponse` 包装；`Program.cs` 顺序为 `AddChetServiceDefaults<TDbContext>` → 应用/基础设施注册 → `AddChetApi` → `UseChetApi` → `MapChetEndpoints` → `MapControllers` → `ApplyMigrationsAsync` → 种子。
 
 ## 3. 接口与契约约定
@@ -35,8 +35,8 @@
 - 响应统一使用 `ApiResponse` / `ApiResponse<T>`；分页返回 `PaginatedResponse<T>.Ok(items, totalCount, pageNumber, pageSize, message)`（`data.items + data.metadata.totalCount`）。
 - 需要权限的接口标注 `[RequirePermission("module:resource:action")]`；权限码清单见 [API 参考](../reference/api.md)。
 - 验证失败由 `ValidationFilter` 返回 HTTP 400 `ValidationErrorResponse`（`success=false`、`errors` 字典）。
-- 业务异常由 `ExceptionHandlingMiddleware` 输出 `ApiResponse.Error(message, statusCode)`，HTTP 状态码与 `statusCode` 一致（登录失败除外：Identity 登录接口按旧契约返回 HTTP 200 + `success=false`、`statusCode=400`）。
-- 内部接口返回原始 DTO/列表（不包 `ApiResponse`），由 `HttpClient` 的 `ReadFromJsonAsync<T>` 直接消费；内部控制器不加 `[Authorize]`，不进网关路由。
+- 业务异常由 `ExceptionHandlingMiddleware` 输出 `ApiResponse.Error(message, statusCode)`，HTTP 状态码与 `statusCode` 一致（登录失败除外：Identity 登录接口按既有契约返回 HTTP 200 + `success=false`、`statusCode=400`）。
+- 内部接口返回原始 DTO/列表（不包 `ApiResponse`），由 `HttpClient` 的 `ReadFromJsonAsync<T>` 直接消费；内部控制器不加 `[Authorize]`，由 `InternalServiceAuthMiddleware` 校验 `X-Internal-Token`，且不进网关路由。
 - 需要数据权限的查询：调用 Identity `internal/users/{id}/basic` 取得当前用户部门 → Authorization `internal/users/{id}/data-scope?departmentId=` 解析范围 → 必要时调用 Identity `internal/users/ids-by-filter` 获取允许的用户 ID 集合。
 
 ## 4. 写操作审计

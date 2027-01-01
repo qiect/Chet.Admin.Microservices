@@ -20,14 +20,14 @@
 
 ```bash
 cp .env.example .env
-# 必填：JWT_SECRET_KEY（≥32 字符）
+# 必填：JWT_SECRET_KEY（≥32 字符）、INTERNAL_SERVICE_TOKEN
 # 可选：JWT_ISSUER/JWT_AUDIENCE、RABBITMQ_USER/PASSWORD/PORT/MANAGEMENT_PORT、GATEWAY_PORT、FRONTEND_ORIGIN
 docker compose up --build -d
 docker compose ps
 docker compose logs -f gateway identity audit
 ```
 
-- 统一模板：`x-service-environment`（`ASPNETCORE_ENVIRONMENT=Production`、`Jwt__*`、`Messaging__Provider=RabbitMq`、RabbitMQ 账号）与 `x-service-healthcheck`（`curl -f http://localhost:8080/health/live`）。
+- 统一模板：`x-service-environment`（`ASPNETCORE_ENVIRONMENT=Production`、`Jwt__*`、`Internal__SharedToken`、`Messaging__Provider=RabbitMq`、RabbitMQ 账号）与 `x-service-healthcheck`（`curl -f http://localhost:8080/health`）。
 - 每个服务独立环境变量设置 `ConnectionStrings__DefaultConnection=Data Source=/data/<svc>.db` 与所需 `Services__*__BaseUrl`（容器名 + 8080）。
 - Files 追加 `Storage__UploadsPath=/data/uploads`；Identity 与 Organization 名称相关 URL 指向 `http://authorization:8080`、`http://organization:8080` 等。
 - 网关通过 `ReverseProxy__Clusters__<cluster>__Destinations__primary__Address=http://<svc>:8080/` 指向各服务，并 `depends_on` 全部七个服务健康后启动。
@@ -47,6 +47,7 @@ docker compose logs -f gateway identity audit
 ## 4. 生产安全清单
 
 - 设置强随机 `JWT_SECRET_KEY`（≥32 字符，不使用 `.env.example` 中的占位值；服务会拒绝开发默认密钥）。
+- 设置强随机 `INTERNAL_SERVICE_TOKEN`（`Internal:SharedToken`）；Production 未配置时所有 `/internal/*` 请求会被拒绝。
 - 覆盖默认种子口令（首次登录后修改管理员密码或通过环境初始化流程重置）。
 - 显式配置 `Cors__AllowedOrigins__0` 为真实前端域名并启用 HTTPS 终止。
 - 不对外暴露 RabbitMQ 管理端口与各服务内部端口（只暴露网关端口）。

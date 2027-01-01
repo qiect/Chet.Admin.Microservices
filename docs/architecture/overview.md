@@ -2,12 +2,13 @@
 
 ## 1. 定位
 
-`Chet.Admin` 微服务模板基于 **.NET 10**，将原后台单体的全部业务能力拆分为七个可独立运行、独立存储的服务，并通过统一网关对外保持原有前端接口契约：
+`Chet.Admin.Microservices` 是基于 **.NET 10** 的后台管理微服务模板，包含统一网关、七个可独立运行且独立存储的服务、共享构建块、跨服务契约与内置 Vue 管理端：
 
 - 统一入口网关（YARP）
 - 七个服务：Identity、Authorization、Organization、Settings、Notification、Audit、Files
 - 共享内核、统一 Web 能力与消息基础设施（Outbox + Inbox + RabbitMQ/InMemory）
 - 每服务独立数据库、EF Migrations、解决方案、Dockerfile 与测试
+- 内置管理端（`apps/admin-web`，Vben Admin 5.7）
 - 本地 Compose 编排（含 RabbitMQ）与 CI 流水线
 
 模板默认使用 SQLite 以开箱即用；生产部署时将各服务的数据库替换为独立服务端数据库即可，服务边界、数据所有权与契约保持不变。
@@ -20,7 +21,7 @@ Client / apps/admin-web
         ▼
 ┌─────────────────────────────────────────────────────────────┐
 │ apps/gateway (Chet.Admin.Gateway / YARP)                    │
-│ 路由（保持旧单体路径）· CORS · 限流 · correlationId · 健康检查 │
+│ 路由（/api/v1 前缀）· CORS · 限流 · correlationId · 健康检查 │
 └──┬───────────┬────────────┬────────────┬────────────┬───────┘
    │/api/v1/   │/api/v1/    │/api/v1/    │/api/v1/    │/api/v1/
    │auth,users │roles,menus │departments │dictionaries│notifications
@@ -55,7 +56,7 @@ Client / apps/admin-web
 | Notification | `services/notification` | 通知公告 CRUD、我的通知、未读数、已读/全部已读、删除、注册事件欢迎通知 | `notifications`、`notification_recipients`、outbox/inbox |
 | Audit | `services/audit` | 消费审计事件落库（Inbox 幂等）、数据范围内分页查询、按时间清理、仪表盘 summary/trend/recent-logs | `audit_logs`、outbox/inbox |
 | Files | `services/files` | 上传校验（10MB/白名单/文件头签名）、列表、详情、下载、删除、`/uploads` 静态托管 | `files`、上传目录 |
-| Frontend | `apps/admin-web` | Vben Admin 5.7 管理端，接口契约与旧单体一致 | 无 |
+| Frontend | `apps/admin-web` | Vben Admin 5.7 管理端，经网关访问后端接口 | 无 |
 | Building Blocks | `packages/building-blocks` | 领域基类、消息抽象、Outbox/Inbox、统一 Web 能力 | 无 |
 | Contracts | `packages/contracts` | 集成事件与内部接口 DTO，禁止放领域实体或 EF 模型 | 无 |
 
@@ -68,7 +69,7 @@ Client / apps/admin-web
 
 ## 4. 同步协作（内部接口）
 
-内部接口统一以 `/internal/...` 开头，`[AllowAnonymous]`，仅由服务间调用，**不由网关暴露**：
+内部接口统一以 `/internal/...` 开头，`[AllowAnonymous]`，仅由服务间调用，**不由网关暴露**；调用方需携带与 `Internal:SharedToken` 一致的 `X-Internal-Token` 请求头（Development 未配置时放行，Production 未配置时拒绝）：
 
 | 调用方 | 被调用方 | 端点 | 用途 |
 | --- | --- | --- | --- |
@@ -97,7 +98,7 @@ Client / apps/admin-web
 ## 6. 仓库目录结构
 
 ```text
-Chet.Admin/
+Chet.Admin.Microservices/
 ├── Chet.Admin.Microservices.slnx        # 全仓库统一解决方案
 ├── Directory.Build.props                # 警告即错误、可空、分析器
 ├── Directory.Packages.props             # 中央包版本管理
@@ -105,7 +106,7 @@ Chet.Admin/
 ├── docker-compose.yml                   # gateway + 7 服务 + rabbitmq
 ├── apps/
 │   ├── gateway/                         # YARP 网关
-│   └── frontend/                        # Vben Admin 5.7（保留）
+│   └── admin-web/                       # Vben Admin 5.7 管理端
 ├── services/
 │   ├── identity/  authorization/  organization/  settings/
 │   ├── notification/  audit/  files/
@@ -143,7 +144,7 @@ Domain ──▶ BuildingBlocks（Core）
 
 ## 8. 请求处理流程
 
-1. 客户端携带 JWT 访问网关，网关按旧路径前缀匹配路由（如 `/api/v1/roles/**` → Authorization）并转发，附加 CORS/限流/`X-Correlation-Id`。
+1. 客户端携带 JWT 访问网关，网关按路径前缀匹配路由（如 `/api/v1/roles/**` → Authorization）并转发，附加 CORS/限流/`X-Correlation-Id`。
 2. 服务执行 JWT 认证；Identity 额外校验用户存在、`token_version` 与强制下线黑名单，并读取 `MustChangePassword`。
 3. 授权：`[Authorize]` + `[RequirePermission("code")]`（`admin` 角色或 JWT `permission` 声明命中即通过）。
 4. 强制改密：`must_change_password=true`（或 Identity 数据库标记）时仅允许认证/资料/改密/登出相关端点，其余返回 403。
@@ -168,7 +169,7 @@ Domain ──▶ BuildingBlocks（Core）
 ## 10. 演进方向
 
 - 将 SQLite 替换为各服务独立的 PostgreSQL/MySQL，只需替换 Infrastructure 的 `UseSqlite` 与 Provider 包。
-- 为内部接口增加服务间认证（mTLS / 内部令牌）与网络隔离。
+- 为内部接口引入 mTLS 双向认证与更细粒度的服务身份（当前已支持 `X-Internal-Token` 共享令牌）并强化网络隔离。
 - 引入分布式令牌版本校验缓存，缩短跨服务强制下线生效延迟。
 - 网关层聚合 OpenAPI、增加 JWT 预校验与按服务限流。
 - 引入 OpenTelemetry 与集中日志平台；Compose 演进为 Kubernetes/Helm（独立 Deployment、Service、ConfigMap/Secret 与迁移 Job）。

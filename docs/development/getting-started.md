@@ -107,4 +107,4 @@ pnpm dev
 
 - `apps/web-antd/.env.development` 中 `VITE_GLOB_API_URL=/api/v1`。
 - `apps/web-antd/vite.config.ts` 已将 `/api` 与 `/uploads` 代理到网关 `http://localhost:5100`。
-- 前端接口仍调用旧路径（如 `/auth/login`、`/users/paged`、`/roles`、`/departments/tree`、`/notifications/paged`、`/auditlogs/paged`、`/files`、`/dashboard/stats`），由网关按前缀分发到对应服务。
+- 前端接口统一以 `/api/v1` 为基础路径（如 `/auth/login`、`/users/paged`、`/roles`、`/departments/tree`、`/notifications/paged`、`/auditlogs/paged`、`/files`、`/dashboard/stats`），由网关按前缀分发到对应服务。
